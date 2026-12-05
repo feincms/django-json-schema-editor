@@ -221,7 +221,21 @@ def _translate(schema, path, changes):
     if isinstance(schema.get("properties"), dict):
         _translate_grid_breaks(schema["properties"], result["properties"])
 
+    # json-editor infers the type, Jedison offers a choice of all types
+    # (and drops the value when another one is chosen)
+    if "type" not in schema and (type := _inferred_type(schema)):
+        result = {"type": type, **result}
+        changes.append(Change(here, 'no "type"', f'"type": "{type}"'))
+
     return result
+
+
+def _inferred_type(schema):
+    if any(key in schema for key in ("properties", "patternProperties")):
+        return "object"
+    if any(key in schema for key in ("items", "prefixItems")):
+        return "array"
+    return None
 
 
 def _property_order(item):

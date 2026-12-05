@@ -152,6 +152,21 @@ def test_translate_schema(schema, expected):
     assert translate_schema(schema) == expected
 
 
+@pytest.mark.parametrize(
+    ("schema", "expected"),
+    [
+        ({"properties": {}}, {"type": "object", "properties": {}}),
+        ({"items": {"type": "string"}}, {"type": "array", "items": {"type": "string"}}),
+        # Nothing to infer from, and explicit types stay
+        ({"title": "Anything"}, {"title": "Anything"}),
+        ({"type": ["object", "null"], "properties": {}}, None),
+    ],
+)
+def test_translate_schema_infers_type(schema, expected):
+    """json-editor infers the type, Jedison would offer a choice of types"""
+    assert translate_schema(schema) == (expected or schema)
+
+
 def test_translate_schema_recurses():
     schema = {
         "type": "object",
@@ -265,9 +280,13 @@ def test_check_plugin(jedison):
     assert '"format": "table" -> "x-format": "table-object"' in warning.hint
     assert "readthedocs" in warning.hint
 
-    # Plugins without own schema and translated schemas are fine
+    # Plugins without own schema and schemas without json-editor keys are fine
     assert models.JSONPlugin.check() == []
-    assert models.Text.check() == []
+    assert models.Marker.check() == []
+
+    # json-editor infers the type from "properties", Jedison doesn't
+    [warning] = models.Text.check()
+    assert '(root): no "type" -> "type": "object"' in warning.hint
 
 
 def test_check_field(jedison):
