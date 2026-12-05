@@ -461,6 +461,76 @@ for example:
        def get_queryset(cls):
            return cls.objects.downcast(strict=env("ENVIRONMENT") != "production")
 
+Jedison (experimental)
+----------------------
+
+`json-editor <https://github.com/json-editor/json-editor>`__ is in
+maintenance mode. `Jedison <https://github.com/germanbisurgi/jedison>`__, by
+one of its former maintainers, is its actively developed successor. It can be
+used instead of json-editor:
+
+.. code-block:: python
+
+   JSON_SCHEMA_EDITOR_BACKEND = "jedison"  # Default: "jsoneditor"
+
+The ``config`` passed to fields is handed to Jedison as is, so it has to use
+`Jedison's options <https://germanbisurgi.github.io/jedison-docs/>`__.
+``JSONEDITORWIDGET_DEFAULT_CONFIG`` only applies to json-editor.
+
+Differences to json-editor:
+
+- Only the whole value can be edited as JSON ("Edit JSON"), there is no
+  "Properties" dialog. Keys which the schema doesn't know (any more) are kept
+  and can be removed by editing the JSON.
+- Text fields, including rich text, update the value when they are left (or
+  when the form is submitted), not while typing.
+
+Migrating schemas from json-editor
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+json-editor reads its UI options from ``format`` and ``options``, Jedison from
+``x-`` keys and ``x-options``. Schemas written for json-editor keep working:
+their keys are translated when the editor is rendered. The system check
+``django_json_schema_editor.W001`` lists them for each field and plugin, so
+that they can be updated over time (or silenced using
+``SILENCED_SYSTEM_CHECKS``). Schemas which are only passed to a form field
+(``JSONEditorField(schema=...)``) aren't checked.
+
+=================================================  ================================================
+json-editor                                        Jedison
+=================================================  ================================================
+``"format": "table"`` (array of objects)           ``"x-format": "table-object"``
+``"format": "table"`` (other arrays)               ``"x-format": "table"``
+``"format": "tabs"`` / ``"tabs-top"``              ``"x-format": "nav-vertical"`` / ``"nav-horizontal"``
+``"format": "grid"`` / ``"grid-strict"``           ``"x-format": "grid"``
+``"format": "checkbox"``                           ``"x-format": "checkbox"``
+``"format": "textarea"``                           ``"x-format": "textarea"``
+``"format": "radio"``                              ``"x-format": "radios"``
+``"propertyOrder": 1``                             ``"x-propertyOrder": 1``
+``"options": {"enum_titles": [...]}``              ``"x-options": {"enumTitles": [...]}``
+``"options": {"grid_columns": 6}``                 ``"x-options": {"gridColumns": 6}``
+``"options": {...}`` (anything else)               ``"x-options": {...}``
+``"options": {"grid_break": true}``                (removed, no equivalent)
+``"headerTemplate"``                               (removed, no equivalent for plain arrays)
+=================================================  ================================================
+
+``"format": "foreign_key"`` and ``"format": "prose"`` stay as they are, only
+their ``options`` become ``x-options``:
+
+.. code-block:: python
+
+   {
+       "type": "string",
+       "format": "foreign_key",
+       "x-options": {
+           "url": "/admin/files/file/?_popup=1&_to_field=id",
+           "model": "files.file",
+       },
+   }
+
+Schemas are often Python code using ``gettext``, so they can't be rewritten
+automatically. Work through the hints of the system check field by field.
+
 Development
 -----------
 

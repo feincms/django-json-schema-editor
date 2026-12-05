@@ -5,6 +5,11 @@ Next version
 ------------
 
 - Dropped Python 3.9; django-js-asset 5 requires Python 3.10 anyway.
+- Added `Jedison <https://github.com/germanbisurgi/jedison>`__ as an
+  experimental alternative to json-editor, enabled with
+  ``JSON_SCHEMA_EDITOR_BACKEND = "jedison"``. Schemas written for json-editor
+  are translated, the system check ``django_json_schema_editor.W001`` lists
+  their json-editor keys.
 
 0.15.1 (2026-10-27)
 -------------------
