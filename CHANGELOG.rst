@@ -4,6 +4,9 @@ Change log
 Next version
 ------------
 
+0.16a2 (2026-12-05)
+-------------------
+
 - Prose editors are created when they come near the viewport or receive
   focus instead of all at once, like django-prose-editor's
   ``initializeEditors``. Schemas with many prose fields load much faster.
