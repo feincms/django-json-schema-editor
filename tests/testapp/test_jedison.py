@@ -4,7 +4,7 @@ import os
 import pytest
 from django.contrib.auth.models import User
 from django.core import checks
-from playwright.sync_api import expect
+from playwright.sync_api import Error as PlaywrightError, expect
 
 from django_json_schema_editor.fields import JSONField
 from django_json_schema_editor.forms import JSONEditorField
@@ -484,7 +484,12 @@ def test_foreign_key(page, live_server, jedison):
     with page.expect_popup() as popup_info:
         cell.locator("a.related-lookup").click()
     popup = popup_info.value
-    popup.locator("a", has_text="audio.mp3").click()
+    # Choosing the object closes the popup, sometimes before the click returns
+    with popup.expect_event("close"):
+        try:
+            popup.locator("a", has_text="audio.mp3").click()
+        except PlaywrightError:
+            pass
     expect(cell.locator("input")).to_have_value(str(file.pk))
 
     save(page)
