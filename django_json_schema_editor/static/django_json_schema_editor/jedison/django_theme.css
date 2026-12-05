@@ -117,6 +117,47 @@ label:empty:has(+ .django_json_schema_editor) {
   overflow-wrap: anywhere;
 }
 
+/* CHECKBOX LISTS (arrays of unique enum values) AND RADIO BUTTONS: options
+ * side by side */
+
+.djse-jedison fieldset.djse-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.djse-jedison .djse-choices > legend.jedi-editor-legend {
+  float: none;
+  display: block;
+  width: auto;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.djse-jedison .djse-choices > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.djse-jedison .djse-choices > div label {
+  display: inline;
+  margin: 0;
+  color: var(--body-fg);
+  font-weight: 400;
+}
+
+.djse-jedison .djse-choices > :is(.help, .jedi-messages-slot) {
+  flex-basis: 100%;
+}
+
 /* OBJECTS AND ARRAYS */
 
 .djse-jedison fieldset.jedi-editor-fieldset {

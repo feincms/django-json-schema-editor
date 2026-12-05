@@ -116,6 +116,10 @@ def _translate_format(schema, value, here, changes):
     """
     types = _types(schema)
     new = None
+    if "array" in types and value == "checkbox":
+        # Jedison uses checkboxes for arrays of unique enum values anyway
+        changes.append(Change(here, '"format": "checkbox"'))
+        return {}
     if "array" in types and value == "table":
         new = "table-object" if _items_are_objects(schema) else "table"
     else:

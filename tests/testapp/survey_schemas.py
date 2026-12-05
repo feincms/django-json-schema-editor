@@ -190,6 +190,19 @@ TEASERS_SCHEMA = {
             "options": {"enum_titles": ["List", "Grid"]},
         },
         "with_image": {"type": "boolean", "title": "With image", "format": "checkbox"},
+        "levels": {
+            "type": "array",
+            "title": "Levels",
+            "format": "checkbox",
+            "uniqueItems": True,
+            "items": {
+                "type": "string",
+                "enum": ["gs", "g", "e"],
+                "options": {"enum_titles": ["GS", "G", "E"]},
+            },
+            "default": [],
+            "description": "Only for these levels.",
+        },
         "teasers": {
             "type": "array",
             "title": "Teasers",
@@ -215,6 +228,7 @@ TEASERS_SCHEMA = {
 TEASERS_DATA = {
     "layout": "grid",
     "with_image": True,
+    "levels": ["g"],
     "teasers": [{"file": "", "title": "x"}],
 }
 

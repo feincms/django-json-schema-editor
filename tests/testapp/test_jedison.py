@@ -60,6 +60,19 @@ def jedison(settings):
             {"type": "boolean", "x-format": "checkbox"},
         ),
         (
+            {
+                "type": "array",
+                "format": "checkbox",
+                "uniqueItems": True,
+                "items": {"type": "string", "enum": ["gs", "g", "e"]},
+            },
+            {
+                "type": "array",
+                "uniqueItems": True,
+                "items": {"type": "string", "enum": ["gs", "g", "e"]},
+            },
+        ),
+        (
             {"type": "string", "format": "textarea"},
             {"type": "string", "x-format": "textarea"},
         ),

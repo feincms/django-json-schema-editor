@@ -53,6 +53,15 @@ window.DjangoJedisonTheme = class DjangoJedisonTheme extends Jedison.Theme {
     return button
   }
 
+  getRadioFieldset() {
+    // Jedison uses this fieldset for checkbox lists too, not only for radio
+    // buttons
+    const fieldset = super.getRadioFieldset()
+    fieldset.removeAttribute("style")
+    fieldset.classList.add("djse-choices")
+    return fieldset
+  }
+
   getInputControl(config) {
     const control = super.getInputControl(config)
     control.input.style.removeProperty("width")

@@ -503,7 +503,8 @@ json-editor                                        Jedison
 ``"format": "table"`` (other arrays)               ``"x-format": "table"``
 ``"format": "tabs"`` / ``"tabs-top"``              ``"x-format": "nav-vertical"`` / ``"nav-horizontal"``
 ``"format": "grid"`` / ``"grid-strict"``           ``"x-format": "grid"``
-``"format": "checkbox"``                           ``"x-format": "checkbox"``
+``"format": "checkbox"`` (boolean)                 ``"x-format": "checkbox"``
+``"format": "checkbox"`` (array of enum values)    (removed, Jedison uses checkboxes anyway)
 ``"format": "textarea"``                           ``"x-format": "textarea"``
 ``"format": "radio"``                              ``"x-format": "radios"``
 ``"propertyOrder": 1``                             ``"x-propertyOrder": 1``
