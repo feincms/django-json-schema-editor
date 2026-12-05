@@ -178,6 +178,41 @@ def test_translate_schema_recurses():
     }
 
 
+def test_translate_grid_break():
+    """grid_break after a property becomes newRow on the next one"""
+    schema = translate_schema(
+        {
+            "type": "object",
+            "format": "grid-strict",
+            "properties": {
+                "number": {
+                    "type": "string",
+                    "propertyOrder": 20,
+                    "options": {"grid_columns": 2, "grid_break": True},
+                },
+                "problem": {
+                    "type": "string",
+                    "propertyOrder": 30,
+                    "options": {"grid": {"columnsXs": 6}},
+                },
+                "icon": {
+                    "type": "string",
+                    "propertyOrder": 10,
+                    "options": {"grid_columns": 2, "grid_break": True},
+                },
+            },
+        }
+    )
+    assert schema["properties"]["icon"]["x-options"] == {"gridColumns": 2}
+    assert schema["properties"]["number"]["x-options"] == {
+        "gridColumns": 2,
+        "grid": {"newRow": True},
+    }
+    assert schema["properties"]["problem"]["x-options"] == {
+        "grid": {"columnsXs": 6, "newRow": True}
+    }
+
+
 def test_translate_schema_keeps_jedison_schemas():
     schema = translate_schema(survey_schemas.UNIT_SCHEMA)
     assert translate_schema(schema) == schema
@@ -356,6 +391,23 @@ def test_old_data(page, live_server, jedison):
         "cta": "",
         "show": False,
     }
+
+
+@pytest.mark.django_db
+@pytest.mark.e2e
+def test_grid(page, live_server, jedison):
+    login(page, live_server)
+    article, _plugin = create_plugin("grid")
+    open_article(page, live_server, article)
+
+    row = page.locator(".jedi-row").first.bounding_box()
+    narrow = page.locator(".jedi-col", has=page.locator("[data-path='#/enableLists']"))
+    full = page.locator(".jedi-col", has=page.locator("[data-path='#/fullWidth']"))
+    prose = page.locator("[data-path='#/fullWidth'] .prose-editor")
+    expect(prose).to_be_visible()
+    assert narrow.bounding_box()["width"] < row["width"] / 3
+    assert full.bounding_box()["width"] == pytest.approx(row["width"], abs=1)
+    assert prose.bounding_box()["width"] == pytest.approx(row["width"], abs=1)
 
 
 @pytest.mark.django_db

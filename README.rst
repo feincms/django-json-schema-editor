@@ -510,7 +510,7 @@ json-editor                                        Jedison
 ``"options": {"enum_titles": [...]}``              ``"x-options": {"enumTitles": [...]}``
 ``"options": {"grid_columns": 6}``                 ``"x-options": {"gridColumns": 6}``
 ``"options": {...}`` (anything else)               ``"x-options": {...}``
-``"options": {"grid_break": true}``                (removed, no equivalent)
+``"options": {"grid_break": true}``                ``"x-options": {"grid": {"newRow": true}}`` on the following property
 ``"headerTemplate"``                               (removed, no equivalent for plain arrays)
 =================================================  ================================================
 

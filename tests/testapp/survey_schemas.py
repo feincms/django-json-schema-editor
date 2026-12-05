@@ -90,38 +90,52 @@ UNIT_DATA = {
 }
 
 # 002.lmvz.ch, textbooks/plugins.py: grid-strict object with checkboxes
-GRID_PROPERTIES = {
-    "enableLists": {
-        "type": "boolean",
-        "format": "checkbox",
-        "title": "enable lists",
-        "options": {"grid_columns": "3"},
-        "default": True,
-    },
-    "enableSubSuperscript": {
-        "type": "boolean",
-        "format": "checkbox",
-        "title": "enable sub-/superscript",
-        "options": {"grid_columns": 3, "grid_break": True},
-        "default": True,
-    },
-} | {
-    f"enableColor{index}": {
-        "type": "boolean",
-        "format": "checkbox",
-        "title": f"enable color {index + 1}",
-        "options": {"grid_columns": "3"},
-        "default": True,
+GRID_PROPERTIES = (
+    {
+        "enableLists": {
+            "type": "boolean",
+            "format": "checkbox",
+            "title": "enable lists",
+            "options": {"grid_columns": "3"},
+            "default": True,
+        },
+        "enableSubSuperscript": {
+            "type": "boolean",
+            "format": "checkbox",
+            "title": "enable sub-/superscript",
+            "options": {"grid_columns": 3, "grid_break": True},
+            "default": True,
+        },
     }
-    for index in range(4)
-}
+    | {
+        f"enableColor{index}": {
+            "type": "boolean",
+            "format": "checkbox",
+            "title": f"enable color {index + 1}",
+            "options": {"grid_columns": "3"},
+            "default": True,
+        }
+        for index in range(4)
+    }
+    | {
+        "fullWidth": {
+            "type": "string",
+            "format": "prose",
+            "title": "full width",
+            "options": {"grid_columns": 12},
+        },
+    }
+)
 GRID_SCHEMA = {
     "type": "object",
     "format": "grid-strict",
     "properties": GRID_PROPERTIES,
     "required": list(GRID_PROPERTIES),
 }
-GRID_DATA = {key: index % 2 == 0 for index, key in enumerate(GRID_PROPERTIES)}
+GRID_DATA = {
+    key: index % 2 == 0 if GRID_PROPERTIES[key]["type"] == "boolean" else "<p>x</p>"
+    for index, key in enumerate(GRID_PROPERTIES)
+}
 
 # 002.lmvz.ch, giw: array of objects with a nested array
 GROUPS_SCHEMA = {

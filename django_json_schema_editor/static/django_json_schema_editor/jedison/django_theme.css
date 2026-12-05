@@ -330,6 +330,11 @@ label:empty:has(+ .django_json_schema_editor) {
   gap: var(--djse-gap) calc(2 * var(--djse-gap));
 }
 
+/* Rows started with x-options.grid.newRow */
+.djse-jedison .jedi-row + .jedi-row {
+  margin-top: var(--djse-gap);
+}
+
 .djse-jedison .jedi-col-md-1 {
   grid-column: span 1;
 }
@@ -362,6 +367,9 @@ label:empty:has(+ .django_json_schema_editor) {
 }
 .djse-jedison .jedi-col-md-11 {
   grid-column: span 11;
+}
+.djse-jedison .jedi-col-md-12 {
+  grid-column: span 12;
 }
 
 @media (max-width: 767px) {

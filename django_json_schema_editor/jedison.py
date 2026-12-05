@@ -7,6 +7,8 @@ for json-editor so that they keep working, ``legacy_keys()`` lists what it
 changed for the system check.
 """
 
+import itertools
+
 from django.conf import settings
 from django.core import checks
 
@@ -52,9 +54,6 @@ _RENAMED_OPTIONS = {
     "enum_titles": "enumTitles",
     "grid_columns": "gridColumns",
 }
-
-# json-editor options which Jedison has no equivalent for
-_DROPPED_OPTIONS = {"grid_break"}
 
 # Keys whose values are (maps or lists of) subschemas
 _SUBSCHEMA_MAPS = {
@@ -143,8 +142,14 @@ def _translate_options(options, here, changes):
     result = {}
     moved = False
     for option, value in options.items():
-        if option in _DROPPED_OPTIONS:
-            changes.append(Change(here, f'"options": {{"{option}": ...}}'))
+        if option == "grid_break":
+            changes.append(
+                Change(
+                    here,
+                    '"options": {"grid_break": ...}',
+                    '"x-options": {"grid": {"newRow": true}} on the next property',
+                )
+            )
             continue
         if new_option := _RENAMED_OPTIONS.get(option):
             changes.append(
@@ -209,7 +214,36 @@ def _translate(schema, path, changes):
     if x_options:
         result["x-options"] = {**x_options, **schema.get("x-options", {})}
 
+    if isinstance(schema.get("properties"), dict):
+        _translate_grid_breaks(schema["properties"], result["properties"])
+
     return result
+
+
+def _property_order(item):
+    _name, schema = item
+    order = schema.get("propertyOrder", 1000) if isinstance(schema, dict) else 1000
+    return order if isinstance(order, (int, float)) else 1000
+
+
+def _translate_grid_breaks(properties, translated):
+    """
+    json-editor's ``grid_break`` ends the row after a property, Jedison's
+    ``newRow`` starts a new row before one
+    """
+    ordered = [
+        name for name, _schema in sorted(properties.items(), key=_property_order)
+    ]
+    for name, following in itertools.pairwise(ordered):
+        options = (
+            properties[name].get("options")
+            if isinstance(properties[name], dict)
+            else None
+        )
+        if isinstance(options, dict) and options.get("grid_break"):
+            schema = translated[following] = dict(translated[following])
+            x_options = schema["x-options"] = dict(schema.get("x-options", {}))
+            x_options["grid"] = {**x_options.get("grid", {}), "newRow": True}
 
 
 def translate_schema(schema):
