@@ -413,8 +413,9 @@ def test_grid(page, live_server, jedison):
     article, _plugin = create_plugin("grid")
     open_article(page, live_server, article)
 
-    row = page.locator(".jedi-row").first.bounding_box()
-    narrow = page.locator(".jedi-col", has=page.locator("[data-path='#/enableLists']"))
+    # The first row leaves room for the floated "Edit JSON" button
+    row = page.locator(".jedi-row").last.bounding_box()
+    narrow = page.locator(".jedi-col", has=page.locator("[data-path='#/enableColor0']"))
     full = page.locator(".jedi-col", has=page.locator("[data-path='#/fullWidth']"))
     prose = page.locator("[data-path='#/fullWidth'] .prose-editor")
     expect(prose).to_be_visible()

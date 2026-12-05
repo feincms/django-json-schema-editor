@@ -206,12 +206,20 @@ label:empty:has(+ .django_json_schema_editor) {
   background: none;
 }
 
+/* Float the buttons so that the first label can use the same line */
 .djse-jedison > [data-type] > fieldset > legend {
-  float: none;
-  justify-content: flex-end;
-  padding: 0 0 6px;
+  float: right;
+  position: relative;
+  z-index: 1;
+  width: auto;
+  margin: 0 0 4px var(--djse-gap);
+  padding: 0;
   border: 0;
   background: none;
+}
+
+.djse-jedison > [data-type] > fieldset > .jedi-collapse {
+  clear: none;
 }
 
 .djse-jedison > [data-type] > fieldset > legend .jedi-editor-legend-left {
