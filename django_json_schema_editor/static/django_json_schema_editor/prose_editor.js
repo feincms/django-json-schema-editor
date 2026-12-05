@@ -15,21 +15,79 @@ const defaults = {
   Superscript: true,
 }
 
+/*
+ * Prose editors are created when their textarea comes near the viewport or
+ * receives focus, like django-prose-editor's initializeEditors: creating
+ * dozens of editors nobody looks at makes pages slow. Textareas without an
+ * editor still hold their value.
+ */
+const pending = new WeakMap()
+const observer =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) createNow(entry.target)
+          }
+        },
+        // Start one viewport height early so that editors are usually ready
+        // before they scroll into view.
+        { rootMargin: "100% 0px" },
+      )
+    : null
+
+function createNow(textarea) {
+  const create = pending.get(textarea)
+  if (!create) return null
+  cancelLazily(textarea)
+  return create()
+}
+
+function createLazily(textarea, create) {
+  if (!observer) {
+    create()
+    return
+  }
+  pending.set(textarea, create)
+  observer.observe(textarea)
+}
+
+function cancelLazily(textarea) {
+  pending.delete(textarea)
+  observer?.unobserve(textarea)
+}
+
+document.addEventListener("focusin", async (e) => {
+  if (!pending.has(e.target)) return
+  const editor = await createNow(e.target)
+  editor?.commands.focus()
+})
+
 function createJSONProseEditor(textarea, options, setClobber) {
-  setClobber(null)
+  let destroyed = false
+  setClobber(() => {
+    destroyed = true
+    cancelLazily(textarea)
+  })
 
   let extensions = defaults
   if (Object.hasOwn(options, "extensions")) {
     extensions = options.extensions
   }
 
-  createEditor(textarea, {
-    ...options,
-    extensions: { ...core, ...extensions },
-  }).then((editor) => {
-    setClobber(() => {
-      editor.destroy()
+  createLazily(textarea, async () => {
+    const editor = await createEditor(textarea, {
+      ...options,
+      extensions: { ...core, ...extensions },
     })
+    if (destroyed) {
+      editor?.destroy()
+      return null
+    }
+    setClobber(() => {
+      editor?.destroy()
+    })
+    return editor
   })
 }
 

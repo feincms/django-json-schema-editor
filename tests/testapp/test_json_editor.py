@@ -667,3 +667,53 @@ def test_widget_media_prose_editor(monkeypatch, prose_editor):
     media = str(JSONEditorWidget().media)
     assert ("prose_editor.js" in media) is prose_editor
     assert ("django-prose-editor/configurable" in media) is prose_editor
+
+
+PROSE_TEXTAREAS = {
+    "jsoneditor": "textarea[name$='[prose]']",
+    "jedison": "[data-path='#/prose'] textarea",
+}
+
+
+def open_thing_with_prose_below_the_fold(page, live_server, backend):
+    login_admin(page, live_server)
+    thing = Thing.objects.create(data={"text": "Hello", "prose": "<p>Lazy</p>"})
+    page.set_viewport_size({"width": 1280, "height": 100})
+    page.goto(f"{live_server.url}/admin/testapp/thing/{thing.pk}/change/")
+    textarea = page.locator(PROSE_TEXTAREAS[backend])
+    expect(textarea).to_be_attached()
+    expect(page.locator(".prose-editor")).to_have_count(0)
+    return thing, textarea
+
+
+@pytest.mark.django_db
+@pytest.mark.e2e
+@pytest.mark.parametrize("backend", ["jsoneditor", "jedison"])
+def test_prose_lazy_initialization_on_scroll(page, live_server, settings, backend):
+    """Prose editors are only created when they come near the viewport"""
+    settings.JSON_SCHEMA_EDITOR_BACKEND = backend
+    thing, textarea = open_thing_with_prose_below_the_fold(page, live_server, backend)
+
+    textarea.scroll_into_view_if_needed()
+    prose = page.locator(".prose-editor .ProseMirror")
+    expect(prose).to_contain_text("Lazy")
+    prose.click()
+    page.keyboard.press("End")
+    page.keyboard.type(" loaded")
+    save_admin(page)
+
+    thing.refresh_from_db()
+    assert thing.data["prose"] == "<p>Lazy loaded</p>"
+
+
+@pytest.mark.django_db
+@pytest.mark.e2e
+@pytest.mark.parametrize("backend", ["jsoneditor", "jedison"])
+def test_prose_lazy_initialization_on_focus(page, live_server, settings, backend):
+    """Focusing a textarea without a prose editor creates and focuses it"""
+    settings.JSON_SCHEMA_EDITOR_BACKEND = backend
+    _thing, textarea = open_thing_with_prose_below_the_fold(page, live_server, backend)
+
+    # Focus without scrolling, e.g. by tabbing into the field
+    textarea.evaluate("el => el.focus({preventScroll: true})")
+    expect(page.locator(".prose-editor .ProseMirror")).to_be_focused()

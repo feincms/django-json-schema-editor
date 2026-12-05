@@ -17,6 +17,54 @@ const defaults = {
   Superscript: true,
 }
 
+/*
+ * Prose editors are created when their textarea comes near the viewport or
+ * receives focus, like django-prose-editor's initializeEditors: creating
+ * dozens of editors nobody looks at makes pages slow. Textareas without an
+ * editor still hold their value.
+ */
+const pending = new WeakMap()
+const observer =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) createNow(entry.target)
+          }
+        },
+        // Start one viewport height early so that editors are usually ready
+        // before they scroll into view.
+        { rootMargin: "100% 0px" },
+      )
+    : null
+
+function createNow(textarea) {
+  const create = pending.get(textarea)
+  if (!create) return null
+  cancelLazily(textarea)
+  return create()
+}
+
+function createLazily(textarea, create) {
+  if (!observer) {
+    create()
+    return
+  }
+  pending.set(textarea, create)
+  observer.observe(textarea)
+}
+
+function cancelLazily(textarea) {
+  pending.delete(textarea)
+  observer?.unobserve(textarea)
+}
+
+document.addEventListener("focusin", async (e) => {
+  if (!pending.has(e.target)) return
+  const editor = await createNow(e.target)
+  editor?.commands.focus()
+})
+
 class ProseEditor extends Jedison.EditorStringTextarea {
   static resolves(schema) {
     return schema.type === "string" && schema.format === "prose"
@@ -77,24 +125,28 @@ class ProseEditor extends Jedison.EditorStringTextarea {
       if (this.token !== token) return
     }
 
-    const options = this.instance.schema["x-options"] || {}
-    const extensions = Object.hasOwn(options, "extensions")
-      ? options.extensions
-      : defaults
-    const editor = await createEditor(textarea, {
-      ...options,
-      extensions: { ...core, ...extensions },
+    createLazily(textarea, async () => {
+      const options = this.instance.schema["x-options"] || {}
+      const extensions = Object.hasOwn(options, "extensions")
+        ? options.extensions
+        : defaults
+      const editor = await createEditor(textarea, {
+        ...options,
+        extensions: { ...core, ...extensions },
+      })
+      if (this.token !== token) {
+        // Replaced or destroyed in the meantime
+        editor?.destroy()
+        return null
+      }
+      this.prose = editor
+      return editor
     })
-    if (this.token !== token) {
-      // Replaced or destroyed in the meantime
-      editor?.destroy()
-      return
-    }
-    this.prose = editor
   }
 
   destroyProse() {
     this.token = null
+    cancelLazily(this.control.input)
     this.prose?.destroy()
     this.prose = null
   }
