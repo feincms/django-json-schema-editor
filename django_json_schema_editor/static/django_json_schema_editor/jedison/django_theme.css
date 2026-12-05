@@ -185,6 +185,11 @@ label:empty:has(+ .django_json_schema_editor) {
   color: var(--body-fg);
 }
 
+/* Buttons on the right, also when there is no title */
+.djse-jedison legend .jedi-editor-legend-right {
+  margin-left: auto;
+}
+
 .djse-jedison legend .jedi-legend {
   display: inline;
   margin: 0;
