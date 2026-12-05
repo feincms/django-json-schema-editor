@@ -8,6 +8,7 @@ changed for the system check.
 """
 
 from django.conf import settings
+from django.core import checks
 
 
 def get_backend():
@@ -226,3 +227,33 @@ def legacy_keys(schema):
     changes = []
     _translate(schema, "", changes)
     return changes
+
+
+MAX_HINT_LINES = 20
+
+
+def check_schema(schema, obj, label):
+    """
+    Return a list with a system check warning if ``schema`` uses json-editor
+    keys, or an empty list
+    """
+    if get_backend() != "jedison" or not isinstance(schema, dict):
+        return []
+    if not (changes := legacy_keys(schema)):
+        return []
+
+    lines = [str(change) for change in changes[:MAX_HINT_LINES]]
+    if len(changes) > MAX_HINT_LINES:
+        lines.append(f"... ({len(changes) - MAX_HINT_LINES} more)")
+    lines.append(
+        "See https://django-json-schema-editor.readthedocs.io/"
+        "#migrating-schemas-from-json-editor"
+    )
+    return [
+        checks.Warning(
+            f"{label} uses json-editor keys which are translated at runtime.",
+            hint="\n".join(lines),
+            obj=obj,
+            id="django_json_schema_editor.W001",
+        )
+    ]

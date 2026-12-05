@@ -16,6 +16,7 @@ from django_json_schema_editor.fields import (
     paths_to_pks,
 )
 from django_json_schema_editor.forms import JSONEditorField
+from django_json_schema_editor.jedison import check_schema
 
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,14 @@ class JSONPluginBase(models.Model):
         super().save(*args, **kwargs)
 
     save.alters_data = True
+
+    @classmethod
+    def check(cls, **kwargs):
+        errors = super().check(**kwargs)
+        # Only check proxies' own schemas, not the one inherited by a subclass
+        if "SCHEMA" in cls.__dict__:
+            errors.extend(check_schema(cls.SCHEMA, cls, "SCHEMA"))
+        return errors
 
     @classmethod
     def get_queryset(cls):

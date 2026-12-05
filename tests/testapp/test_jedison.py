@@ -3,8 +3,10 @@ import os
 
 import pytest
 from django.contrib.auth.models import User
+from django.core import checks
 from playwright.sync_api import expect
 
+from django_json_schema_editor.fields import JSONField
 from django_json_schema_editor.forms import JSONEditorField
 from django_json_schema_editor.jedison import legacy_keys, translate_schema
 from testapp import models, survey_schemas
@@ -203,6 +205,49 @@ def test_legacy_keys():
     assert str(legacy_keys({"type": "object", "format": "grid-strict"})[0]) == (
         '(root): "format": "grid-strict" -> "x-format": "grid"'
     )
+
+
+# System check
+
+
+def test_check_plugin(jedison):
+    [warning] = models.SURVEY_PLUGINS["teasers"].check()
+    assert warning.id == "django_json_schema_editor.W001"
+    assert warning.obj is models.SURVEY_PLUGINS["teasers"]
+    assert '"format": "table" -> "x-format": "table-object"' in warning.hint
+    assert "readthedocs" in warning.hint
+
+    # Plugins without own schema and translated schemas are fine
+    assert models.JSONPlugin.check() == []
+    assert models.Text.check() == []
+
+
+def test_check_field(jedison):
+    field = JSONField(schema={"type": "string", "format": "textarea"})
+    field.set_attributes_from_name("data")
+    field.model = models.Thing
+    [warning] = [error for error in field.check() if error.id.startswith("django_json")]
+    assert isinstance(warning, checks.Warning)
+    assert warning.obj is field
+
+
+def test_check_shortens_long_hints(jedison):
+    schema = {
+        "type": "object",
+        "properties": {
+            f"p{i}": {"type": "string", "propertyOrder": i} for i in range(30)
+        },
+    }
+
+    field = JSONField(schema=schema)
+    field.set_attributes_from_name("data")
+    field.model = models.Thing
+    [warning] = [error for error in field.check() if error.id.startswith("django_json")]
+    assert "(10 more)" in warning.hint
+
+
+def test_check_only_with_jedison():
+    assert models.SURVEY_PLUGINS["teasers"].check() == []
 
 
 # Widget

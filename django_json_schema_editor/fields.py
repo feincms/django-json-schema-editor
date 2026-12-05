@@ -8,6 +8,7 @@ from django.db.models import Q, signals
 from django.utils.translation import gettext as _
 
 from django_json_schema_editor.forms import JSONEditorField
+from django_json_schema_editor.jedison import check_schema
 
 
 def _inject_into_module(model):
@@ -125,6 +126,12 @@ class JSONField(models.JSONField):
         self._foreign_key_descriptions = kwargs.pop("foreign_key_descriptions", [])
         self._reference_validators = []
         super().__init__(*args, **kwargs)
+
+    def check(self, **kwargs):
+        return [
+            *super().check(**kwargs),
+            *check_schema(self._schema, self, "The schema"),
+        ]
 
     def deconstruct(self):
         name, _path, args, kwargs = super().deconstruct()
