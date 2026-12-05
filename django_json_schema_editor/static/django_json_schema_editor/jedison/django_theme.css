@@ -319,6 +319,10 @@ label:empty:has(+ .django_json_schema_editor) {
 
 .djse-jedison table td .jedi-btn-group {
   flex-wrap: nowrap;
+  /* Center the item buttons on the inputs next to them (the admin's inputs
+   * are 30px high), and keep them at the top of taller rows */
+  align-items: center;
+  min-height: 30px;
 }
 
 .djse-jedison table td [data-type] {
