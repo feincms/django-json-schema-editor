@@ -1,0 +1,414 @@
+/*
+ * Django admin theme for Jedison
+ *
+ * Defines no colours of its own: only Django's admin CSS variables, and
+ * django-fhadmin's shared extension variables with fallbacks. That way the
+ * editor follows the admin's light and dark modes and any admin theme which
+ * sets those variables.
+ *
+ * Only use :has() on the element being styled, never in an ancestor compound
+ * (.x:has(...) .y): Chrome restyles the whole ancestor on every DOM
+ * insertion, which makes forms with many editors much slower.
+ */
+
+.django_json_schema_editor {
+  clear: both;
+  flex-grow: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.django_json_schema_editor > textarea {
+  display: none;
+}
+
+/* Empty labels of the Django form row (e.g. JSON plugins) take no room */
+label:empty:has(+ .django_json_schema_editor) {
+  display: none;
+}
+
+.djse-jedison {
+  --djse-radius: var(--admin-radius, 4px);
+  --djse-gap: 10px;
+}
+
+/* FIELDS */
+
+.djse-jedison [data-type] {
+  margin: 0 0 var(--djse-gap);
+}
+
+.djse-jedison [data-type]:last-child {
+  margin-bottom: 0;
+}
+
+/* Reset the admin's aligned form labels (float and fixed width) */
+.djse-jedison label {
+  float: none;
+  display: block;
+  width: auto;
+  min-width: 0;
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--body-quiet-color);
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.djse-jedison [data-type="boolean"] > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.djse-jedison [data-type="boolean"] label {
+  display: inline;
+  margin: 0;
+  color: var(--body-fg);
+  font-weight: 400;
+}
+
+.djse-jedison [data-type="boolean"] .help {
+  flex-basis: 100%;
+}
+
+.djse-jedison input.vTextField,
+.djse-jedison textarea,
+.djse-jedison select {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.djse-jedison input.vTextField,
+.djse-jedison textarea {
+  width: 100%;
+}
+
+.djse-jedison .help:empty,
+.djse-jedison .jedi-messages-slot:empty,
+.djse-jedison .jedi-actions-slot:empty {
+  display: none;
+}
+
+.djse-jedison .help {
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.djse-jedison .jedi-error-message {
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--error-fg);
+  font-size: 0.8125rem;
+}
+
+.djse-jedison .djse-foreign-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.djse-jedison .djse-foreign-key .related-lookup {
+  margin: 0;
+}
+
+.djse-jedison .djse-foreign-key strong {
+  overflow-wrap: anywhere;
+}
+
+/* OBJECTS AND ARRAYS */
+
+.djse-jedison fieldset.jedi-editor-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--djse-radius);
+  background: var(--body-bg);
+}
+
+.djse-jedison legend.jedi-editor-legend {
+  float: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--djse-gap);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 6px var(--djse-gap);
+  border-bottom: 1px solid var(--hairline-color);
+  border-radius: var(--djse-radius) var(--djse-radius) 0 0;
+  background: var(--darkened-bg);
+  color: var(--body-fg);
+}
+
+.djse-jedison legend .jedi-legend {
+  display: inline;
+  margin: 0;
+  color: var(--body-fg);
+}
+
+.djse-jedison .jedi-collapse {
+  clear: both;
+}
+
+.djse-jedison .jedi-editor-card-body {
+  padding: var(--djse-gap);
+}
+
+/* The outermost object or array only shows its buttons, the plugin or form
+ * field has a title already */
+.djse-jedison > [data-type] > fieldset {
+  border: 0;
+  background: none;
+}
+
+.djse-jedison > [data-type] > fieldset > legend {
+  float: none;
+  justify-content: flex-end;
+  padding: 0 0 6px;
+  border: 0;
+  background: none;
+}
+
+.djse-jedison > [data-type] > fieldset > legend .jedi-editor-legend-left {
+  display: none;
+}
+
+.djse-jedison
+  > [data-type]
+  > fieldset
+  > .jedi-collapse
+  > .jedi-editor-card-body {
+  padding: 0;
+}
+
+/* BUTTONS */
+
+.djse-jedison .jedi-btn-group,
+.djse-jedison .jedi-actions-slot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.djse-jedison .jedi-btn.button {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--djse-radius);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.djse-jedison .jedi-btn.djse-compact {
+  min-width: 26px;
+  padding: 4px 6px;
+}
+
+.djse-jedison .jedi-btn.djse-delete {
+  background: var(--delete-button-bg);
+}
+
+.djse-jedison .jedi-btn.djse-delete:is(:hover, :focus-visible) {
+  background: var(--delete-button-hover-bg);
+}
+
+.djse-jedison .jedi-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.djse-jedison :focus-visible {
+  outline: 2px solid var(--link-fg);
+  outline-offset: 1px;
+}
+
+/* TABLES */
+
+.djse-jedison .jedi-children-slot > div:has(> table) {
+  overflow-x: auto;
+}
+
+.djse-jedison table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.djse-jedison table th {
+  padding: 6px 8px !important;
+  border-bottom: 1px solid var(--hairline-color);
+  background: var(--darkened-bg);
+  text-align: left;
+}
+
+.djse-jedison table th label {
+  margin: 0;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.djse-jedison table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hairline-color);
+  vertical-align: top;
+  /* Jedison sets nowrap inline, which makes tables wider than the form */
+  white-space: normal !important;
+}
+
+.djse-jedison table tr:last-child td {
+  border-bottom: 0;
+}
+
+.djse-jedison table td .jedi-btn-group {
+  flex-wrap: nowrap;
+}
+
+.djse-jedison table td [data-type] {
+  margin: 0;
+}
+
+.djse-jedison table td input.vTextField {
+  min-width: 8em;
+}
+
+/* TABS (x-format: nav-vertical / nav-horizontal) */
+
+.djse-jedison .jedi-nav-row {
+  gap: var(--djse-gap);
+}
+
+.djse-jedison .jedi-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.djse-jedison .jedi-nav-list li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.djse-jedison .jedi-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--djse-radius);
+  background: var(--darkened-bg);
+  color: var(--body-fg);
+  text-decoration: none;
+}
+
+.djse-jedison .jedi-nav-link.active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 15%, var(--body-bg));
+}
+
+.djse-jedison .jedi-nav-link > span:first-child {
+  order: 1;
+  margin-left: auto;
+}
+
+.djse-jedison .jedi-tab-pane:not(.active) {
+  display: none;
+}
+
+/* GRID (x-format: grid) */
+
+.djse-jedison .jedi-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--djse-gap) calc(2 * var(--djse-gap));
+}
+
+.djse-jedison .jedi-col-md-1 {
+  grid-column: span 1;
+}
+.djse-jedison .jedi-col-md-2 {
+  grid-column: span 2;
+}
+.djse-jedison .jedi-col-md-3 {
+  grid-column: span 3;
+}
+.djse-jedison .jedi-col-md-4 {
+  grid-column: span 4;
+}
+.djse-jedison .jedi-col-md-5 {
+  grid-column: span 5;
+}
+.djse-jedison .jedi-col-md-6 {
+  grid-column: span 6;
+}
+.djse-jedison .jedi-col-md-7 {
+  grid-column: span 7;
+}
+.djse-jedison .jedi-col-md-8 {
+  grid-column: span 8;
+}
+.djse-jedison .jedi-col-md-9 {
+  grid-column: span 9;
+}
+.djse-jedison .jedi-col-md-10 {
+  grid-column: span 10;
+}
+.djse-jedison .jedi-col-md-11 {
+  grid-column: span 11;
+}
+
+@media (max-width: 767px) {
+  .djse-jedison .jedi-col[class*="jedi-col-md-"] {
+    grid-column: span 12;
+  }
+}
+
+.djse-jedison .jedi-row [data-type] {
+  margin: 0;
+}
+
+/* EDIT JSON DIALOG */
+
+.djse-jedison dialog.jedi-json-data {
+  width: min(60rem, 90vw);
+  padding: var(--djse-gap);
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--djse-radius);
+  background: var(--body-bg);
+  color: var(--body-fg);
+}
+
+.djse-jedison dialog.jedi-json-data::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.djse-jedison dialog.jedi-json-data textarea {
+  width: 100%;
+  min-height: 20rem;
+  font-family: var(--font-family-monospace);
+  font-size: 0.8125rem;
+}
+
+/* PROSE EDITOR */
+
+.djse-jedison .djse-prose .prose-editor {
+  max-width: 100%;
+}
+
+.djse-jedison dialog.jedi-json-data label {
+  margin-bottom: 6px;
+}
+
+.djse-jedison .djse-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: var(--djse-gap);
+}

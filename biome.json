@@ -40,7 +40,7 @@
     "formatter": {
       "semicolons": "asNeeded"
     },
-    "globals": ["django", "JSONEditor", "DjangoProseEditor"]
+    "globals": ["django", "JSONEditor", "DjangoProseEditor", "Jedison"]
   },
   "css": {
     "formatter": {

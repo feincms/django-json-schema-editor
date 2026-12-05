@@ -12,6 +12,8 @@ from django.utils.text import Truncator
 from django.utils.translation import get_language
 from js_asset import Media, Script
 
+from django_json_schema_editor.jedison import get_backend, translate_schema
+
 
 # Our prose editor plugin (``prose_editor.js``) imports
 # "django-prose-editor/configurable", which in turn imports
@@ -22,9 +24,9 @@ from js_asset import Media, Script
 # installed the integration is disabled: the plugin isn't loaded at all, since
 # its imports couldn't be resolved.
 try:
-    from django_prose_editor.widgets import importmap
+    from django_prose_editor.widgets import importmap, prose_editor_admin_media
 except ImportError:
-    importmap = None
+    importmap = prose_editor_admin_media = None
 
 
 DEFAULT_CONFIG = getattr(
@@ -39,6 +41,26 @@ DEFAULT_CONFIG = getattr(
         "iconlib": "django",
     },
 )
+
+
+# Options for Jedison. The theme, the custom editors and the language are added
+# by ``jedison/widget.js``.
+JEDISON_DEFAULT_CONFIG = {
+    # "Edit JSON" is only offered for the whole value, see get_editor_config()
+    "editJsonData": False,
+    "enablePropertiesToggle": False,
+    "objectAdd": False,
+    # Show properties which are missing in old data (instead of hiding them,
+    # which would require the "Properties" dialog to add them)
+    "keepMissingSchemaFields": True,
+    "enableCollapseToggle": False,
+    "assertFormat": False,
+    # Titles and descriptions come from the schema, i.e. from developers, and
+    # may contain HTML like in json-editor. Without DOMPurify, Jedison would
+    # parse each of them with a DOMParser on every refresh.
+    "purifyHtml": False,
+    "showErrors": "change",
+}
 
 
 def empty_value_for_schema(schema):
@@ -134,6 +156,7 @@ def resolve_foreign_key_descriptions(model, pks):
 class JSONEditorWidget(forms.Textarea):
     template_name = "django_json_schema_editor/widget.html"
     supported_translations = {"de"}
+    jedison_languages = {"de", "en", "es", "it"}
 
     def __init__(self, *args, editor_config=None, **kwargs):
         self.editor_config = deepcopy(DEFAULT_CONFIG)
@@ -141,9 +164,34 @@ class JSONEditorWidget(forms.Textarea):
             self.editor_config.update(editor_config)
         super().__init__(*args, **kwargs)
 
+    def get_editor_config(self):
+        if get_backend() != "jedison":
+            return self.editor_config
+
+        # Ignore json-editor's defaults; everything else (``config`` passed to
+        # the field) is handed to Jedison as is.
+        config = {
+            key: value
+            for key, value in self.editor_config.items()
+            if key not in DEFAULT_CONFIG
+        }
+        if "schema" in config:
+            config["schema"] = {
+                "x-editJsonData": True,
+                **translate_schema(config["schema"]),
+            }
+        language = get_language()
+        return {
+            **JEDISON_DEFAULT_CONFIG,
+            "language": language if language in self.jedison_languages else "en",
+            **config,
+        }
+
     def get_context(self, *args, **kwargs):
         context = super().get_context(*args, **kwargs)
-        context["editor_config"] = json.dumps(self.editor_config, cls=DjangoJSONEncoder)
+        context["editor_config"] = json.dumps(
+            self.get_editor_config(), cls=DjangoJSONEncoder
+        )
 
         if (fkd := getattr(self, "foreign_key_descriptions", None)) and (
             value := json.loads(context["widget"]["value"])
@@ -158,6 +206,9 @@ class JSONEditorWidget(forms.Textarea):
 
     @property
     def media(self):
+        if get_backend() == "jedison":
+            return self._jedison_media()
+
         css = {
             "screen": [
                 "django_json_schema_editor/vendor/material-icons.css",
@@ -177,3 +228,20 @@ class JSONEditorWidget(forms.Textarea):
             return Media(css=css, js=js)
         js.append(Script("django_json_schema_editor/prose_editor.js", type="module"))
         return Media(importmap=importmap, css=css, js=js)
+
+    def _jedison_media(self):
+        css = {"screen": ["django_json_schema_editor/jedison/django_theme.css"]}
+        js = [
+            "django_json_schema_editor/vendor/jedison.umd.js",
+            "django_json_schema_editor/jedison/django_theme.js",
+            "django_json_schema_editor/jedison/foreign_key.js",
+            "django_json_schema_editor/jedison/widget.js",
+        ]
+        if importmap is None:
+            return Media(css=css, js=js)
+        js.insert(
+            -1,
+            Script("django_json_schema_editor/jedison/prose_editor.js", type="module"),
+        )
+        # The prose editor's own CSS (and its import map)
+        return prose_editor_admin_media + Media(css=css, js=js)

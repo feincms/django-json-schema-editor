@@ -35,4 +35,5 @@ class ArticleAdmin(ContentEditor):
         JSONPluginInline.create(models.Download),
         JSONPluginInline.create(models.Marker),
         JSONPluginInline.create(models.Gallery),
+        *(JSONPluginInline.create(plugin) for plugin in models.SURVEY_PLUGINS.values()),
     ]

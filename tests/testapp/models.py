@@ -127,3 +127,26 @@ Gallery = JSONPlugin.proxy(
         },
     },
 )
+
+
+# Plugins with schemas modelled on those of the projects using this package
+# heavily, see survey_schemas.py
+from testapp import survey_schemas  # noqa: E402
+
+
+SURVEY_FOREIGN_KEY_PATHS = {
+    "unit": ["sequences[*].words[*].audio"],
+    "groups": ["items[*].files[]"],
+    "teasers": ["teasers[*].file"],
+}
+SURVEY_PLUGINS = {
+    key: JSONPlugin.proxy(
+        f"survey_{key}",
+        schema=schema,
+        verbose_name=f"survey {key}",
+        foreign_key_paths={"testapp.file": paths}
+        if (paths := SURVEY_FOREIGN_KEY_PATHS.get(key))
+        else None,
+    )
+    for key, (schema, _data) in survey_schemas.SURVEY.items()
+}

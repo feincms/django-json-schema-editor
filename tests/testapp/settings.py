@@ -70,3 +70,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# The editor used in the admin, see forms.get_backend(). The environment
+# variable makes it easy to compare both editors with runserver.
+JSON_SCHEMA_EDITOR_BACKEND = os.environ.get("DJSE_BACKEND", "jsoneditor")
