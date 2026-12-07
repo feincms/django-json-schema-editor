@@ -181,3 +181,6 @@ pre-commit run --all-files
 - Commit feature by feature.
 - Keep commit messages short. Don't repeat what is evident from the diff; only
   explain the why if it isn't obvious.
+- Don't mention internal or client project names (sites, domains, repos) in
+  code, comments, tests, docs or commit messages. Describe test fixtures by
+  what they exercise, not by where they come from.
