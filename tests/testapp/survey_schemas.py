@@ -9,7 +9,7 @@ FILE_OPTIONS = {
 }
 PROSE_OPTIONS = {"extensions": {"Bold": True, "Italic": True}}
 
-# 002.lmvz.ch, englisch: tabs with tables containing prose and foreign keys
+# Tabs with tables containing prose and foreign keys
 UNIT_SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -89,7 +89,7 @@ UNIT_DATA = {
     ],
 }
 
-# 002.lmvz.ch, textbooks/plugins.py: grid-strict object with checkboxes
+# Grid-strict object with checkboxes
 GRID_PROPERTIES = (
     {
         "enableLists": {
@@ -137,7 +137,7 @@ GRID_DATA = {
     for index, key in enumerate(GRID_PROPERTIES)
 }
 
-# 002.lmvz.ch, giw: array of objects with a nested array
+# Array of objects with a nested array
 GROUPS_SCHEMA = {
     "type": "object",
     "title": "Downloads",
@@ -178,7 +178,7 @@ GROUPS_DATA = {
     "items": [{"label": "A", "files": []}, {"label": "B", "files": []}],
 }
 
-# forum-magazin (forum-pfarrplatt.ch): foreign keys, table, enum titles
+# Foreign keys, table, enum titles
 TEASERS_SCHEMA = {
     "type": "object",
     "title": "Teasers",
@@ -232,7 +232,7 @@ TEASERS_DATA = {
     "teasers": [{"file": "", "title": "x"}],
 }
 
-# profond.ch: table with enum titles and a pattern
+# Table with enum titles and a pattern
 KEY_FIGURES_SCHEMA = {
     "type": "object",
     "title": "Key figures",
@@ -269,7 +269,7 @@ KEY_FIGURES_DATA = {
     ]
 }
 
-# fh-campaign-sites: textareas, and formats which do nothing in json-editor
+# Textareas, and formats which do nothing in json-editor
 CAMPAIGN_SCHEMA = {
     "type": "object",
     "title": "Campaign",
