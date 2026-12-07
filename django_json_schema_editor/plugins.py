@@ -1,4 +1,6 @@
 import logging
+import re
+from copy import deepcopy
 from functools import partial
 
 import jmespath
@@ -20,6 +22,51 @@ from django_json_schema_editor.jedison import check_schema
 
 
 logger = logging.getLogger(__name__)
+
+
+# A segment of a simple JMESPath expression: a name followed by any number of
+# indexes, wildcards or flattens, e.g. ``items[*]``, ``rows[0][*]`` or ``files[]``
+_SEGMENT = re.compile(
+    r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?P<indexes>(\[(\*|\d+)?\])*)$"
+)
+
+
+def _schema_at_path(schema, path):
+    """
+    Return the subschema a simple JMESPath expression points to, or ``None``
+    if the expression isn't simple or the schema doesn't contain it
+    """
+    for segment in path.split("."):
+        if not (match := _SEGMENT.match(segment)):
+            return None
+        schema = schema.get("properties", {}).get(match["name"])
+        for _index in range(match["indexes"].count("[")):
+            if not isinstance(schema, dict):
+                return None
+            schema = schema.get("items")
+        if not isinstance(schema, dict):
+            return None
+    return schema
+
+
+def schema_with_foreign_key_models(schema, foreign_key_paths):
+    """
+    Return a copy of ``schema`` where foreign key fields found by
+    ``foreign_key_paths`` know their model, which is needed to show the
+    description of the referenced object next to the ID. Models set in the
+    schema are kept.
+    """
+    schema = deepcopy(schema)
+    for model, paths in foreign_key_paths.items():
+        for path in paths:
+            field = _schema_at_path(schema, path)
+            if not field or field.get("format") != "foreign_key":
+                continue
+            key = "x-options" if "x-options" in field else "options"
+            options = field.setdefault(key, {})
+            if isinstance(options, dict):
+                options.setdefault("model", apps.get_model(model)._meta.label_lower)
+    return schema
 
 
 class _LenientJSONPluginModelIterable(ModelIterable):
@@ -171,12 +218,11 @@ class JSONPluginInline(ContentEditorInline):
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "data":
+            foreign_key_paths = self.model._proxy_types_foreign_key_paths.get(
+                self.model.TYPE, {}
+            )
             foreign_key_descriptions = getattr(self, "foreign_key_descriptions", [])
-            if not foreign_key_descriptions and (
-                foreign_key_paths := self.model._proxy_types_foreign_key_paths.get(
-                    self.model.TYPE
-                )
-            ):
+            if not foreign_key_descriptions:
                 for model, paths in foreign_key_paths.items():
                     to = apps.get_model(model)
                     foreign_key_descriptions.append(
@@ -187,7 +233,9 @@ class JSONPluginInline(ContentEditorInline):
                     )
             kwargs["form_class"] = partial(
                 JSONEditorField,
-                schema=self.model.SCHEMA,
+                schema=schema_with_foreign_key_models(
+                    self.model.SCHEMA, foreign_key_paths
+                ),
                 foreign_key_descriptions=foreign_key_descriptions,
             )
         return super().formfield_for_dbfield(db_field, request, **kwargs)

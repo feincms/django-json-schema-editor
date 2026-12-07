@@ -506,6 +506,21 @@ def test_foreign_key(page, live_server, jedison):
 
 @pytest.mark.django_db
 @pytest.mark.e2e
+@pytest.mark.parametrize("backend", ["jedison", "jsoneditor"])
+def test_foreign_key_description_without_model(page, live_server, settings, backend):
+    """The model of foreign keys without one comes from foreign_key_paths"""
+    settings.JSON_SCHEMA_EDITOR_BACKEND = backend
+    login(page, live_server)
+    file = models.File.objects.create(name="worksheet.pdf")
+    article, _plugin = create_plugin(
+        "material_list", {"items": [{"label": "Worksheet", "file": str(file.pk)}]}
+    )
+    page.goto(f"{live_server.url}/admin/testapp/article/{article.pk}/change/")
+    expect(page.get_by_text("worksheet.pdf", exact=True)).to_be_visible()
+
+
+@pytest.mark.django_db
+@pytest.mark.e2e
 def test_prose_save_shortcut(page, live_server, jedison):
     """Ctrl-S right after typing doesn't lose the edit"""
     login(page, live_server)

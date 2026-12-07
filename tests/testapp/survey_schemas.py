@@ -289,6 +289,37 @@ CAMPAIGN_DATA = {
     "show": False,
 }
 
+# Foreign keys without "model", which is taken from the plugin's
+# foreign_key_paths
+MATERIAL_LIST_SCHEMA = {
+    "type": "object",
+    "title": "Material list",
+    "properties": {
+        "items": {
+            "type": "array",
+            "title": "Items",
+            "format": "table",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "title": "Item",
+                "properties": {
+                    "label": {"type": "string", "title": "Label"},
+                    "file": {
+                        "type": "string",
+                        "title": "File",
+                        "format": "foreign_key",
+                        "options": {
+                            "url": "/admin/testapp/file/?_popup=1&_to_field=id"
+                        },
+                    },
+                },
+            },
+        },
+    },
+}
+MATERIAL_LIST_DATA = {"items": [{"label": "Worksheet", "file": ""}]}
+
 SURVEY = {
     "unit": (UNIT_SCHEMA, UNIT_DATA),
     "grid": (GRID_SCHEMA, GRID_DATA),
@@ -296,4 +327,5 @@ SURVEY = {
     "teasers": (TEASERS_SCHEMA, TEASERS_DATA),
     "key_figures": (KEY_FIGURES_SCHEMA, KEY_FIGURES_DATA),
     "campaign": (CAMPAIGN_SCHEMA, CAMPAIGN_DATA),
+    "material_list": (MATERIAL_LIST_SCHEMA, MATERIAL_LIST_DATA),
 }

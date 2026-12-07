@@ -7,7 +7,11 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 from playwright.sync_api import expect
 
-from django_json_schema_editor.plugins import JSONPluginBase
+from django_json_schema_editor.plugins import (
+    JSONPluginBase,
+    JSONPluginInline,
+    schema_with_foreign_key_models,
+)
 from testapp import models
 from testapp.test_json_editor import login_admin
 
@@ -526,3 +530,66 @@ def test_downcast_unknown_type(caplog):
     queryset = models.JSONPlugin.objects.downcast(strict=False).order_by("pk")
     assert list(queryset) == [text]
     assert "unknown proxy type 'removed'" in caplog.text
+
+
+def _fk(**options):
+    return {"type": "string", "format": "foreign_key", "options": options}
+
+
+def test_schema_with_foreign_key_models():
+    schema = {
+        "type": "object",
+        "properties": {
+            "file": _fk(url="/files/"),
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"file": _fk(), "other": _fk(model="x.y")},
+                },
+            },
+            "files": {"type": "array", "items": _fk()},
+            "native": {"type": "string", "format": "foreign_key", "x-options": {}},
+            "text": {"type": "string"},
+        },
+    }
+    result = schema_with_foreign_key_models(
+        schema,
+        {
+            "testapp.File": [
+                "file",
+                "items[*].file",
+                "items[*].other",
+                "files[]",
+                "native",
+                "text",
+                "missing.path",
+                "items[?file].file",
+            ]
+        },
+    )
+    props = result["properties"]
+    item_props = props["items"]["items"]["properties"]
+    assert props["file"]["options"] == {"url": "/files/", "model": "testapp.file"}
+    assert item_props["file"]["options"] == {"model": "testapp.file"}
+    # Models set in the schema are kept
+    assert item_props["other"]["options"] == {"model": "x.y"}
+    assert props["files"]["items"]["options"] == {"model": "testapp.file"}
+    assert props["native"]["x-options"] == {"model": "testapp.file"}
+    assert "options" not in props["text"]
+    # The schema itself is left alone
+    assert "model" not in schema["properties"]["file"]["options"]
+
+
+def test_plugin_inline_adds_foreign_key_models():
+    plugin = models.SURVEY_PLUGINS["material_list"]
+    inline = JSONPluginInline.create(plugin)(models.Article, admin.site)
+    field = inline.formfield_for_dbfield(plugin._meta.get_field("data"), None)
+    item = field.widget.editor_config["schema"]["properties"]["items"]["items"]
+    assert item["properties"]["file"]["options"]["model"] == "testapp.file"
+    assert (
+        "model"
+        not in plugin.SCHEMA["properties"]["items"]["items"]["properties"]["file"][
+            "options"
+        ]
+    )

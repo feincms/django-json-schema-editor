@@ -4,6 +4,9 @@ Change log
 Next version
 ------------
 
+- ``JSONPluginInline`` takes the ``model`` of foreign key fields without one
+  from ``foreign_key_paths``. Their referenced objects' labels weren't shown.
+
 0.16a2 (2026-12-05)
 -------------------
 

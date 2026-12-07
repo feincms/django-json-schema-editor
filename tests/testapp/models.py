@@ -138,6 +138,7 @@ SURVEY_FOREIGN_KEY_PATHS = {
     "unit": ["sequences[*].words[*].audio"],
     "groups": ["items[*].files[]"],
     "teasers": ["teasers[*].file"],
+    "material_list": ["items[*].file"],
 }
 SURVEY_PLUGINS = {
     key: JSONPlugin.proxy(

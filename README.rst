@@ -156,12 +156,21 @@ You can reference Django models in your JSON data:
                        "format": "foreign_key",
                        "options": {
                            "url": "/admin/myapp/image/?_popup=1&_to_field=id",
+                           "model": "myapp.image",
                        },
                    },
                },
                "required": ["title", "image"],
            }
        )
+
+The ``options`` of a ``foreign_key`` field:
+
+- ``url``: The admin changelist opened by the lookup button. ``_popup=1``
+  opens it as a popup, ``_to_field=id`` makes it return the primary key.
+- ``model``: The model label (``"app_label.model_name"``, lowercase). It's
+  used to show the label of the referenced object next to the primary key,
+  see below. Without it only the primary key is shown.
 
 Displaying Foreign Key Labels
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -181,6 +190,7 @@ By default, foreign key fields only store the primary key value. To display huma
                        "format": "foreign_key",
                        "options": {
                            "url": "/admin/myapp/image/?_popup=1&_to_field=id",
+                           "model": "myapp.image",
                        },
                    },
                    "gallery": {
@@ -190,6 +200,7 @@ By default, foreign key fields only store the primary key value. To display huma
                            "format": "foreign_key",
                            "options": {
                                "url": "/admin/myapp/image/?_popup=1&_to_field=id",
+                               "model": "myapp.image",
                            },
                        },
                    },
@@ -209,6 +220,12 @@ The ``foreign_key_descriptions`` parameter accepts a list of tuples, where each 
 2. **Getter function**: A callable that takes the JSON data and returns a **list** of primary keys to resolve
 
 **Important**: The getter function must always return a list of primary keys (even for single foreign key values), which will be resolved to display strings in the admin interface.
+
+The labels are matched to the fields by their ``model`` option, so it has to
+be set on each foreign key field and be the same label as in
+``foreign_key_descriptions``. The model of the admin changelist in ``url``
+doesn't count: a lookup in the admin of a proxy model still needs the label
+of the model in ``foreign_key_descriptions``.
 
 Data References and Referential Integrity
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -386,6 +403,13 @@ This provides two main benefits:
 
 1. **Referential Integrity**: When combined with ``register_foreign_key_reference()``, it automatically prevents referenced models from being deleted while they're in use
 2. **Admin Display**: In the admin interface (via ``JSONPluginInline``), foreign key values are automatically resolved to display human-readable labels
+
+The labels need the ``model`` option of the foreign key fields (see
+`Displaying Foreign Key Labels`_). In plugins it may be left out:
+``JSONPluginInline`` takes the model from ``foreign_key_paths`` if the path is
+a simple one, i.e. names separated by dots, optionally followed by ``[*]``,
+``[]`` or an index (e.g. ``items[*].file``). A ``model`` set in the schema
+takes precedence.
 
 Setting Up Referential Integrity
 """""""""""""""""""""""""""""""""
