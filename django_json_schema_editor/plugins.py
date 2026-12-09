@@ -6,7 +6,7 @@ import jmespath
 from content_editor.admin import ContentEditorInline
 from django.apps import apps
 from django.core import checks
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models
 from django.db.models.query import ModelIterable
 from django.utils.text import capfirst
@@ -50,6 +50,80 @@ def schema_with_foreign_key_models(schema, foreign_key_paths):
             if isinstance(options, dict):
                 options.setdefault("model", apps.get_model(model)._meta.label_lower)
     return schema
+
+
+# Bases which registered foreign key references, see referencing_plugins()
+_bases_with_references = []
+
+
+class ReferencedObjects(dict):
+    """
+    Referenced objects by primary key. The keys are strings as in the JSON
+    data, other keys are converted.
+    """
+
+    def __missing__(self, key):
+        if isinstance(key, str):
+            raise KeyError(key)
+        return self[str(key)]
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+
+def _objects_by_pk(model, values):
+    pks = {}
+    for value in values:
+        try:
+            pks[str(value)] = model._meta.pk.to_python(value)
+        except (ValidationError, TypeError, ValueError):
+            pass
+    objects = model._default_manager.in_bulk(set(pks.values()))
+    return ReferencedObjects(
+        {key: objects[pk] for key, pk in pks.items() if pk in objects}
+    )
+
+
+def _model(model):
+    return apps.get_model(model) if isinstance(model, str) else model
+
+
+def prefetch_referenced_objects(plugins, model):
+    """
+    Load the objects of ``model`` (a model class or label) referenced by
+    ``plugins`` with one query for ``JSONPluginBase.referenced_objects()``
+    """
+    model = _model(model)
+    label = model._meta.label_lower
+    plugins = list(plugins)
+    values = {
+        id(plugin): {str(value) for value in plugin._referenced_values(model)}
+        for plugin in plugins
+    }
+    objects = _objects_by_pk(model, set().union(*values.values()))
+    for plugin in plugins:
+        plugin.__dict__.setdefault("_referenced_objects_cache", {})[label] = (
+            ReferencedObjects(
+                {key: objects[key] for key in values[id(plugin)] if key in objects}
+            )
+        )
+    return plugins
+
+
+def referencing_plugins(obj):
+    """
+    Return ``{base: queryset}`` with the plugins referencing ``obj`` for each
+    plugin base which registered references to its model
+    """
+    labels = {obj._meta.label_lower, obj._meta.concrete_model._meta.label_lower}
+    return {
+        base: base.referencing(obj)
+        for base in _bases_with_references
+        if labels & set(base._foreign_key_references)
+    }
 
 
 _SIMPLE_PATHS_HINT = (
@@ -247,6 +321,72 @@ class JSONPluginBase(models.Model):
         return super().get_queryset().downcast()
 
     @classmethod
+    def proxy_types(cls):
+        """
+        Return the registered proxies as ``{type: proxy class}``
+        """
+        return dict(getattr(cls, "_proxy_types_map", {}))
+
+    @classmethod
+    def proxy_for_type(cls, type_name):
+        """
+        Return the proxy class of ``type_name``, raises ``KeyError`` for
+        unknown types
+        """
+        return cls._proxy_types_map[type_name]
+
+    @classmethod
+    def foreign_key_paths_for_type(cls, type_name):
+        """
+        Return the foreign key paths of ``type_name`` as ``{model: [paths]}``,
+        raises ``KeyError`` for unknown types
+        """
+        return deepcopy(cls._proxy_types_foreign_key_paths[type_name])
+
+    @classmethod
+    def referencing(cls, obj):
+        """
+        Return a queryset of the plugins referencing ``obj``, only those of
+        this type when called on a proxy. The model of ``obj`` must have been
+        registered with ``register_foreign_key_reference()``.
+        """
+        references = getattr(cls, "_foreign_key_references", {})
+        for label in (
+            obj._meta.label_lower,
+            obj._meta.concrete_model._meta.label_lower,
+        ):
+            if name := references.get(label):
+                break
+        else:
+            raise ValueError(
+                f"References to {obj._meta.label_lower} haven't been registered"
+                f" on {cls.__name__}."
+            )
+        queryset = cls.objects.filter(**{name: obj})
+        if type_name := cls.__dict__.get("TYPE"):
+            queryset = queryset.filter(type=type_name)
+        return queryset
+
+    def _referenced_values(self, model):
+        paths = getattr(self, "_proxy_types_foreign_key_paths", {}).get(self.type, {})
+        if not (paths := paths.get(model._meta.label_lower)):
+            return []
+        return paths_to_pks(self.data, to=model, paths=paths)
+
+    def referenced_objects(self, model):
+        """
+        Return the objects of ``model`` (a model class or label) referenced in
+        the data as a dict keyed by the primary keys as strings. Cached on the
+        instance; use ``prefetch_referenced_objects()`` for many plugins.
+        """
+        model = _model(model)
+        cache = self.__dict__.setdefault("_referenced_objects_cache", {})
+        label = model._meta.label_lower
+        if label not in cache:
+            cache[label] = _objects_by_pk(model, self._referenced_values(model))
+        return cache[label]
+
+    @classmethod
     def proxy(
         cls,
         type_name,
@@ -301,6 +441,8 @@ class JSONPluginBase(models.Model):
         if "_foreign_key_references" not in cls.__dict__:
             cls._foreign_key_references = {}
         cls._foreign_key_references[model._meta.label_lower] = name
+        if cls not in _bases_with_references:
+            _bases_with_references.append(cls)
 
         def _getter(plugin):
             if (

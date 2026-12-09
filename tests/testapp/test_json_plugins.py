@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib import admin
+from django.template import Context, Template
 from django.utils.translation import gettext_lazy as _
 from playwright.sync_api import expect
 
@@ -12,6 +13,8 @@ from django_json_schema_editor.plugins import (
     JSONPluginInline,
     check_foreign_key_paths,
     check_registered_references,
+    prefetch_referenced_objects,
+    referencing_plugins,
     schema_with_foreign_key_models,
 )
 from django_json_schema_editor.schema import (
@@ -759,3 +762,105 @@ def test_plugin_checks_pass():
     assert models.JSONPlugin.check() == []
     for proxy in models.JSONPlugin._proxy_types_map.values():
         assert proxy.check() == []
+
+
+def test_proxy_types():
+    types = models.JSONPlugin.proxy_types()
+    assert types["text"] is models.Text
+    # A copy
+    types.clear()
+    assert models.JSONPlugin.proxy_types()
+    assert models.JSONPlugin.proxy_for_type("file") is models.Download
+    with pytest.raises(KeyError):
+        models.JSONPlugin.proxy_for_type("removed")
+
+
+def test_foreign_key_paths_for_type():
+    paths = models.JSONPlugin.foreign_key_paths_for_type("file")
+    assert paths == {"testapp.file": ["file"]}
+    paths["testapp.file"].append("other")
+    assert models.Download.foreign_key_paths_for_type("file") == {
+        "testapp.file": ["file"]
+    }
+
+
+def _download(article, file, ordering=10):
+    return models.Download.objects.create(
+        parent=article, region="main", ordering=ordering, data={"file": str(file.pk)}
+    )
+
+
+@pytest.mark.django_db
+def test_referencing():
+    file, other = models.File.objects.bulk_create(
+        [models.File(name="file"), models.File(name="other")]
+    )
+    article = models.Article.objects.create()
+    download = _download(article, file)
+    derived = models.Derived.objects.create(
+        parent=article, region="main", ordering=20, data={"file": str(file.pk)}
+    )
+
+    assert set(models.JSONPlugin.referencing(file)) == {download, derived}
+    assert list(models.Download.referencing(file)) == [download]
+    assert list(models.JSONPlugin.referencing(other)) == []
+
+    result = referencing_plugins(file)
+    assert list(result) == [models.JSONPlugin]
+    assert {p.pk for p in result[models.JSONPlugin]} == {download.pk, derived.pk}
+    assert referencing_plugins(article) == {}
+
+    with pytest.raises(ValueError, match="testapp.article"):
+        models.JSONPlugin.referencing(article)
+
+
+@pytest.mark.django_db
+def test_referenced_objects(django_assert_num_queries):
+    file = models.File.objects.create(name="file")
+    article = models.Article.objects.create()
+    download = _download(article, file)
+    download = models.JSONPlugin.objects.downcast().get(pk=download.pk)
+
+    with django_assert_num_queries(1):
+        objects = download.referenced_objects("testapp.file")
+        assert objects[str(file.pk)] == file
+        assert objects[file.pk] == file
+        assert objects.get(file.pk + 1) is None
+        assert download.referenced_objects(models.File) is objects
+
+    with django_assert_num_queries(0):
+        assert models.Text(data={}).referenced_objects(models.File) == {}
+    with django_assert_num_queries(0):
+        invalid = models.Download(type="file", data={"file": "abc"})
+        assert invalid.referenced_objects(models.File) == {}
+
+
+@pytest.mark.django_db
+def test_prefetch_referenced_objects(django_assert_num_queries):
+    files = models.File.objects.bulk_create(
+        [models.File(name=str(i)) for i in range(3)]
+    )
+    article = models.Article.objects.create()
+    for i, file in enumerate(files):
+        _download(article, file, ordering=i)
+    plugins = list(models.JSONPlugin.objects.downcast().order_by("ordering"))
+
+    with django_assert_num_queries(1):
+        prefetch_referenced_objects(plugins, "testapp.file")
+    with django_assert_num_queries(0):
+        for plugin, file in zip(plugins, files):
+            assert plugin.referenced_objects(models.File) == {str(file.pk): file}
+
+
+@pytest.mark.django_db
+def test_referenced_objects_template_filters():
+    file = models.File.objects.create(name="The file")
+    article = models.Article.objects.create()
+    download = _download(article, file)
+    html = Template(
+        "{% load json_schema_editor %}"
+        '{% with files=plugin|referenced_objects:"testapp.file" %}'
+        "{{ files|lookup:plugin.data.file }}|{{ files|lookup:'0' }}"
+        "{% endwith %}"
+    ).render(Context({"plugin": download}))
+    assert html == "The file|None"

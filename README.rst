@@ -488,6 +488,48 @@ each proxy:
 
 Add checks you don't want to ``SILENCED_SYSTEM_CHECKS``.
 
+Proxy Types and References
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The proxies and their foreign key paths are available on the base class:
+
+- ``Base.proxy_types()`` returns ``{type: proxy class}``.
+- ``Base.proxy_for_type(type)`` returns the proxy class of a type and raises
+  ``KeyError`` for unknown types.
+- ``Base.foreign_key_paths_for_type(type)`` returns ``{model: [paths]}``.
+
+Objects referenced by a plugin (e.g. for rendering it) are returned by
+``plugin.referenced_objects(model)`` (a model class or label) as a dict keyed
+by the primary key as a string, as it is stored in the JSON data; other keys
+are converted. The result is cached on the instance.
+``prefetch_referenced_objects(plugins, model)`` loads them for many plugins
+with one query. In templates:
+
+.. code-block:: html+django
+
+   {% load json_schema_editor %}
+   {% with files=plugin|referenced_objects:"files.file" %}
+     {% for item in plugin.data.items %}
+       {% with file=files|lookup:item.audiofile %}...{% endwith %}
+     {% endfor %}
+   {% endwith %}
+
+The other direction, the plugins referencing an object (e.g. for a "used in"
+list in the admin of the referenced model), needs a model registered with
+``register_foreign_key_reference()``:
+
+.. code-block:: python
+
+   from django_json_schema_editor.plugins import referencing_plugins
+
+   # A queryset of the plugins referencing file, only vocabulary tables when
+   # called on the proxy. Add .downcast() for instances of the proxies.
+   ChapterStructuredData.referencing(file)
+   VocabularyTablePlugin.referencing(file)
+
+   # {base: queryset} for all plugin bases registering the model of file
+   referencing_plugins(file)
+
 Extending Proxy Plugins with Mixins
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

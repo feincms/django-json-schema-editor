@@ -18,6 +18,12 @@ Next version
   the schema of a foreign key field with a lookup in the admin. Foreign key
   fields with a ``model`` but without ``url`` get the URL of the model's
   admin changelist.
+- Added a public API for the proxies of JSON plugins and their references:
+  ``proxy_types()``, ``proxy_for_type()``, ``foreign_key_paths_for_type()``,
+  ``referencing()`` and ``referenced_objects()`` on ``JSONPluginBase``,
+  ``referencing_plugins()`` and ``prefetch_referenced_objects()`` in
+  ``django_json_schema_editor.plugins`` and the ``referenced_objects`` and
+  ``lookup`` template filters in the ``json_schema_editor`` library.
 
 0.16a2 (2026-12-05)
 -------------------
