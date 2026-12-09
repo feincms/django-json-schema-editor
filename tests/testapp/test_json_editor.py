@@ -143,7 +143,7 @@ def test_json_editor_edit_save(page, live_server):
     prose_editor.click()
 
     # Clear the content and type new content
-    page.keyboard.press("Control+A")
+    page.keyboard.press("ControlOrMeta+A")
     page.keyboard.press("Delete")
     page.keyboard.type("New prose content")
 
@@ -235,7 +235,7 @@ def test_json_editor_ui_elements(page, live_server):
     page.keyboard.type("Testing formatting")
 
     # Select the text
-    page.keyboard.press("Control+A")
+    page.keyboard.press("ControlOrMeta+A")
 
     # Click the bold button in the prose editor toolbar
     bold_button = page.locator(".prose-menubar__button[title='bold']")
