@@ -3,6 +3,7 @@ import os
 
 import pytest
 from django import forms
+from django.contrib import admin
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db.models.deletion import ProtectedError
@@ -717,3 +718,75 @@ def test_prose_lazy_initialization_on_focus(page, live_server, settings, backend
     # Focus without scrolling, e.g. by tabbing into the field
     textarea.evaluate("el => el.focus({preventScroll: true})")
     expect(page.locator(".prose-editor .ProseMirror")).to_be_focused()
+
+
+def _schema_of_admin_form(model, rf, admin_user):
+    request = rf.get("/")
+    request.user = admin_user
+    form = admin.site._registry[model].get_form(request)()
+    return form.fields["settings"]._schema
+
+
+@pytest.mark.django_db
+def test_per_class_schema(rf, admin_user):
+    field = models.Preferences._meta.get_field("settings")
+    assert field.get_schema() is models.Preferences.SETTINGS_SCHEMA
+    assert (
+        field.get_schema(models.NewsletterPreferences)
+        is models.NewsletterPreferences.SETTINGS_SCHEMA
+    )
+    assert field.formfield()._schema is models.Preferences.SETTINGS_SCHEMA
+    assert (
+        field.formfield(model=models.NewsletterPreferences)._schema
+        is models.NewsletterPreferences.SETTINGS_SCHEMA
+    )
+    assert (
+        _schema_of_admin_form(models.NewsletterPreferences, rf, admin_user)
+        is models.NewsletterPreferences.SETTINGS_SCHEMA
+    )
+    assert (
+        _schema_of_admin_form(models.Preferences, rf, admin_user)
+        is models.Preferences.SETTINGS_SCHEMA
+    )
+    form_field = field.formfield(model=models.NewsletterPreferences)
+    with pytest.raises(ValidationError):
+        form_field.clean('{"frequency": "hourly"}')
+    assert form_field.clean('{"frequency": "daily"}') == {"frequency": "daily"}
+
+
+def test_callable_schema():
+    field = models.Titled._meta.get_field("data")
+    assert field.get_schema()["title"] == "titled"
+    assert field.formfield()._schema["title"] == "titled"
+
+
+def test_per_class_schema_checks(settings, monkeypatch):
+    field = models.Preferences._meta.get_field("settings")
+    assert field.check() == []
+
+    settings.JSON_SCHEMA_EDITOR_BACKEND = "jedison"
+    monkeypatch.setattr(
+        models.NewsletterPreferences,
+        "SETTINGS_SCHEMA",
+        {
+            "type": "object",
+            "properties": {"text": {"type": "string", "format": "textarea"}},
+        },
+    )
+    errors = field.check()
+    assert [(e.id, e.obj) for e in errors] == [
+        ("django_json_schema_editor.W001", models.NewsletterPreferences)
+    ]
+
+    monkeypatch.setattr(field, "_schema", "MISSING")
+    assert [e.id for e in field.check()] == ["django_json_schema_editor.E007"]
+
+
+def test_callable_schema_checks(settings, monkeypatch):
+    field = models.Titled._meta.get_field("data")
+    assert field.check() == []
+    settings.JSON_SCHEMA_EDITOR_BACKEND = "jedison"
+    monkeypatch.setattr(
+        field, "_schema", lambda model: {"type": "object", "propertyOrder": 1}
+    )
+    assert [e.id for e in field.check()] == ["django_json_schema_editor.W001"]

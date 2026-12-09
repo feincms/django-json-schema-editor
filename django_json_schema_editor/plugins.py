@@ -483,5 +483,6 @@ class JSONPluginInline(ContentEditorInline):
                     self.model.SCHEMA, foreign_key_paths
                 ),
                 foreign_key_descriptions=foreign_key_descriptions,
+                warn_legacy_keys=False,
             )
         return super().formfield_for_dbfield(db_field, request, **kwargs)

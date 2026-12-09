@@ -12,7 +12,11 @@ from django.utils.text import Truncator
 from django.utils.translation import get_language
 from js_asset import Media, Script
 
-from django_json_schema_editor.jedison import get_backend, translate_schema
+from django_json_schema_editor.jedison import (
+    get_backend,
+    legacy_keys,
+    translate_schema,
+)
 from django_json_schema_editor.schema import schema_with_lookup_urls
 
 
@@ -98,6 +102,20 @@ class JSONEditorField(forms.JSONField):
         self._config = kwargs.pop("config", {})
         self._schema = kwargs.pop("schema")
         self._foreign_key_descriptions = kwargs.pop("foreign_key_descriptions", [])
+        # Schemas of model fields and plugins are checked by the system checks
+        if (
+            kwargs.pop("warn_legacy_keys", True)
+            and get_backend() == "jedison"
+            and isinstance(self._schema, dict)
+            and (changes := legacy_keys(self._schema))
+        ):
+            warnings.warn(
+                "The schema uses json-editor keys which are translated at"
+                f" runtime: {', '.join(map(str, changes[:5]))}"
+                f"{', ...' if len(changes) > 5 else ''}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
         self._empty_value = empty_value_for_schema(self._schema)
         kwargs["widget"] = JSONEditorWidget
         super().__init__(*args, **kwargs)

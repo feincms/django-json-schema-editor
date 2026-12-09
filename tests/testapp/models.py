@@ -182,3 +182,44 @@ Derived = JSONPlugin.proxy(
         },
     },
 )
+
+
+# Per-class schemas: the proxy has its own schema for the same field
+class Preferences(models.Model):
+    SETTINGS_SCHEMA = {
+        "type": "object",
+        "properties": {"color": {"type": "string"}},
+    }
+
+    settings = JSONField(schema="SETTINGS_SCHEMA", blank=True, null=True)
+
+    def __str__(self):
+        return ""
+
+
+class NewsletterPreferences(Preferences):
+    SETTINGS_SCHEMA = {
+        "type": "object",
+        "properties": {
+            "frequency": {"type": "string", "enum": ["daily", "weekly"]},
+        },
+        "required": ["frequency"],
+    }
+
+    class Meta:
+        proxy = True
+
+
+class Titled(models.Model):
+    data = JSONField(
+        schema=lambda model: {
+            "type": "object",
+            "title": model._meta.verbose_name,
+            "properties": {"text": {"type": "string"}},
+        },
+        blank=True,
+        null=True,
+    )
+
+    def __str__(self):
+        return ""

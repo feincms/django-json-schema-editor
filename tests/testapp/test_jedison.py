@@ -322,7 +322,8 @@ def test_check_only_with_jedison():
 
 def test_widget_config(jedison, settings):
     settings.LANGUAGE_CODE = "de"
-    field = JSONEditorField(schema=survey_schemas.TEASERS_SCHEMA)
+    with pytest.warns(RuntimeWarning, match="json-editor keys"):
+        field = JSONEditorField(schema=survey_schemas.TEASERS_SCHEMA)
     html = field.widget.render("data", json.dumps(survey_schemas.TEASERS_DATA))
     assert "jsoneditor" not in str(field.widget.media)
     assert "jedison.umd.js" in str(field.widget.media)

@@ -83,6 +83,40 @@ always specifying ``required`` is that the properties are automatically shown
 also when editing data which was added when those properties didn't all exist
 yet.
 
+Per-Class Schemas
+^^^^^^^^^^^^^^^^^
+
+``schema`` may also be the name of an attribute of the model class or a
+callable receiving the model class. This allows proxies (or subclasses) to
+have their own schema for the same field:
+
+.. code-block:: python
+
+   class Preferences(models.Model):
+       SETTINGS_SCHEMA = {"type": "object", "properties": {...}}
+
+       settings = JSONField(schema="SETTINGS_SCHEMA")
+
+   class NewsletterPreferences(Preferences):
+       SETTINGS_SCHEMA = {"type": "object", "properties": {...}}
+
+       class Meta:
+           proxy = True
+
+The system checks run for the schema of every class defining it.
+``field.get_schema(model)`` returns the schema of a class and
+``field.formfield(model=...)`` uses it. Django passes the model of the field
+to ``formfield()``, i.e. the concrete model, so admins of proxies need the
+``JSONSchemaAdminMixin``:
+
+.. code-block:: python
+
+   from django_json_schema_editor.admin import JSONSchemaAdminMixin
+
+   @admin.register(NewsletterPreferences)
+   class NewsletterPreferencesAdmin(JSONSchemaAdminMixin, admin.ModelAdmin):
+       pass
+
 Rich Text Editing
 ~~~~~~~~~~~~~~~~~
 

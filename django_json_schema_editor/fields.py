@@ -2,6 +2,8 @@ import sys
 from functools import partial
 
 import jmespath
+from django.apps import apps
+from django.core import checks
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models
 from django.db.models import Q, signals
@@ -128,23 +130,86 @@ class JSONField(models.JSONField):
         super().__init__(*args, **kwargs)
 
     def check(self, **kwargs):
+        return [*super().check(**kwargs), *self._check_schemas()]
+
+    def _schema_classes(self):
+        """
+        Return the model and its proxies and subclasses
+        """
+        if self.model._meta.abstract:
+            return [self.model]
         return [
-            *super().check(**kwargs),
-            *check_schema(self._schema, self, "The schema"),
+            model
+            for model in apps.get_models()
+            if issubclass(model, self.model) and not model._meta.abstract
         ]
+
+    def _check_schemas(self):
+        if isinstance(self._schema, str):
+            classes = [
+                model
+                for model in self._schema_classes()
+                if self._schema in model.__dict__
+            ]
+            if not classes:
+                return [
+                    checks.Error(
+                        f"The schema attribute {self._schema!r} isn't defined on"
+                        f" {self.model.__name__} or any of its proxies or"
+                        " subclasses.",
+                        obj=self,
+                        id="django_json_schema_editor.E007",
+                    )
+                ]
+            return [
+                error
+                for model in classes
+                for error in check_schema(
+                    getattr(model, self._schema), model, self._schema
+                )
+            ]
+
+        if callable(self._schema):
+            errors = []
+            checked = []
+            for model in self._schema_classes():
+                if (schema := self._schema(model)) in checked:
+                    continue
+                checked.append(schema)
+                errors.extend(check_schema(schema, model, f"The schema of {self.name}"))
+            return errors
+
+        return check_schema(self._schema, self, "The schema")
+
+    def get_schema(self, model=None):
+        """
+        Return the schema for ``model`` (default: the model of the field).
+        ``schema`` may be a dict, a callable receiving the model class or the
+        name of an attribute of the model class.
+        """
+        model = model or self.model
+        if isinstance(self._schema, str):
+            return getattr(model, self._schema, None)
+        if callable(self._schema):
+            return self._schema(model)
+        return self._schema
 
     def deconstruct(self):
         name, _path, args, kwargs = super().deconstruct()
         return name, "django.db.models.JSONField", args, kwargs
 
-    def formfield(self, **kwargs):
+    def formfield(self, *, model=None, **kwargs):
+        """
+        Pass ``model`` to use the schema of a proxy or subclass
+        """
         kwargs.setdefault(
             "form_class",
             partial(
                 JSONEditorField,
                 config=self._config,
-                schema=self._schema,
+                schema=self.get_schema(model),
                 foreign_key_descriptions=self._foreign_key_descriptions,
+                warn_legacy_keys=False,
             ),
         )
         return super().formfield(**kwargs)

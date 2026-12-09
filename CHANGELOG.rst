@@ -24,6 +24,12 @@ Next version
   ``referencing_plugins()`` and ``prefetch_referenced_objects()`` in
   ``django_json_schema_editor.plugins`` and the ``referenced_objects`` and
   ``lookup`` template filters in the ``json_schema_editor`` library.
+- ``JSONField(schema=...)`` accepts the name of an attribute of the model
+  class or a callable receiving the model class, e.g. for proxies with their
+  own schemas. The schema of every class defining it is checked, admins of
+  proxies use theirs with ``JSONSchemaAdminMixin``.
+- ``JSONEditorField`` warns about json-editor keys in schemas passed to it
+  directly with the Jedison backend, since the system checks don't see them.
 
 0.16a2 (2026-12-05)
 -------------------

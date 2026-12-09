@@ -1,6 +1,7 @@
 from content_editor.admin import ContentEditor
 from django.contrib import admin
 
+from django_json_schema_editor.admin import JSONSchemaAdminMixin
 from django_json_schema_editor.fields import paths_to_pks
 from django_json_schema_editor.plugins import JSONPluginInline
 from testapp import models
@@ -37,3 +38,13 @@ class ArticleAdmin(ContentEditor):
         JSONPluginInline.create(models.Gallery),
         *(JSONPluginInline.create(plugin) for plugin in models.SURVEY_PLUGINS.values()),
     ]
+
+
+@admin.register(models.Preferences)
+class PreferencesAdmin(JSONSchemaAdminMixin, admin.ModelAdmin):
+    pass
+
+
+@admin.register(models.NewsletterPreferences)
+class NewsletterPreferencesAdmin(JSONSchemaAdminMixin, admin.ModelAdmin):
+    pass
