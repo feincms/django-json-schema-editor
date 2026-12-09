@@ -3,11 +3,17 @@ Helpers for foreign key fields in schemas
 """
 
 import re
+from urllib.parse import urlencode
+
+from django.apps import apps
+from django.urls import NoReverseMatch, reverse
+from django.utils.functional import lazy
 
 from django_json_schema_editor.jedison import (
     _SUBSCHEMA_LISTS,
     _SUBSCHEMA_MAPS,
     _SUBSCHEMAS,
+    get_backend,
 )
 
 
@@ -128,3 +134,78 @@ def foreign_key_paths_from_schema(schema):
         if model := foreign_key_model(field):
             paths.setdefault(model, []).append(path)
     return paths
+
+
+def _model_label(model):
+    return model.lower() if isinstance(model, str) else model._meta.label_lower
+
+
+def admin_lookup_url(model, limit_choices_to=None):
+    """
+    Return the URL of the admin changelist of ``model`` (a model class or
+    label) opened as a lookup popup returning the primary key, filtered by
+    ``limit_choices_to`` (a dict of lookups, or a callable returning one, like
+    ``ForeignKey.limit_choices_to``) like the admin's raw ID widget
+    """
+    from django.contrib.admin.widgets import url_params_from_lookup_dict  # noqa: PLC0415
+
+    if isinstance(model, str):
+        model = apps.get_model(model)
+    opts = model._meta
+    url = reverse(f"admin:{opts.app_label}_{opts.model_name}_changelist")
+    query = {"_popup": 1, "_to_field": opts.pk.attname}
+    if callable(limit_choices_to):
+        limit_choices_to = limit_choices_to()
+    if limit_choices_to:
+        query |= url_params_from_lookup_dict(limit_choices_to)
+    return f"{url}?{urlencode(query)}"
+
+
+_lazy_admin_lookup_url = lazy(admin_lookup_url, str)
+
+
+def foreign_key_field(model, *, title=None, limit_choices_to=None):
+    """
+    Return the schema of a foreign key field referencing ``model`` (a model
+    class or label) with a lookup in the admin changelist, filtered by
+    ``limit_choices_to``. The URL is reversed lazily.
+    """
+    options = {
+        "url": _lazy_admin_lookup_url(_model_label(model), limit_choices_to),
+        "model": _model_label(model),
+    }
+    field = {"type": "string", "format": "foreign_key"}
+    if title is not None:
+        field["title"] = title
+    field["x-options" if get_backend() == "jedison" else "options"] = options
+    return field
+
+
+def schema_with_lookup_urls(schema):
+    """
+    Return ``schema`` with the admin lookup URL added to foreign key fields
+    which name their ``model`` but have no ``url``. Only the parts of the
+    schema which change are copied.
+    """
+    if isinstance(schema, list):
+        result = [schema_with_lookup_urls(item) for item in schema]
+        return result if any(a is not b for a, b in zip(result, schema)) else schema
+    if not isinstance(schema, dict):
+        return schema
+
+    result = {key: schema_with_lookup_urls(value) for key, value in schema.items()}
+    changed = any(result[key] is not schema[key] for key in schema)
+
+    if is_foreign_key(schema):
+        key = "x-options" if "x-options" in schema else "options"
+        options = foreign_key_options(schema)
+        if (model := options.get("model")) and not options.get("url"):
+            try:
+                url = admin_lookup_url(model)
+            except (LookupError, ValueError, NoReverseMatch):
+                pass
+            else:
+                result[key] = {**options, "url": url}
+                changed = True
+
+    return result if changed else schema

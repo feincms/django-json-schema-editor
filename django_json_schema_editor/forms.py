@@ -13,6 +13,7 @@ from django.utils.translation import get_language
 from js_asset import Media, Script
 
 from django_json_schema_editor.jedison import get_backend, translate_schema
+from django_json_schema_editor.schema import schema_with_lookup_urls
 
 
 # Our prose editor plugin (``prose_editor.js``) imports
@@ -165,15 +166,17 @@ class JSONEditorWidget(forms.Textarea):
         super().__init__(*args, **kwargs)
 
     def get_editor_config(self):
+        config = self.editor_config
+        if "schema" in config:
+            config = {**config, "schema": schema_with_lookup_urls(config["schema"])}
+
         if get_backend() != "jedison":
-            return self.editor_config
+            return config
 
         # Ignore json-editor's defaults; everything else (``config`` passed to
         # the field) is handed to Jedison as is.
         config = {
-            key: value
-            for key, value in self.editor_config.items()
-            if key not in DEFAULT_CONFIG
+            key: value for key, value in config.items() if key not in DEFAULT_CONFIG
         }
         if "schema" in config:
             config["schema"] = {

@@ -172,6 +172,30 @@ The ``options`` of a ``foreign_key`` field:
   used to show the label of the referenced object next to the primary key,
   see below. Without it only the primary key is shown.
 
+When ``url`` is missing, the widget uses the changelist of ``model`` in the
+default admin site (``admin:<app_label>_<model_name>_changelist``), with
+``_popup=1`` and ``_to_field`` set to the primary key.
+
+``foreign_key_field()`` returns the schema of a foreign key field.
+``limit_choices_to`` filters the changelist like the same argument of
+``ForeignKey`` does in the admin's raw ID widget (a dict of lookups or a
+callable returning one). The URL is reversed lazily, so the helper can be used
+where models are defined:
+
+.. code-block:: python
+
+   from django_json_schema_editor.schema import foreign_key_field
+
+   schema = {
+       "type": "object",
+       "properties": {
+           "image": foreign_key_field("myapp.image", title="Image"),
+           "pdf": foreign_key_field(
+               "files.file", limit_choices_to={"type": "pdf"}
+           ),
+       },
+   }
+
 Displaying Foreign Key Labels
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

@@ -14,6 +14,10 @@ Next version
 - Added system checks comparing the ``foreign_key_paths`` of JSON plugins with
   their schemas (``E002`` to ``E006``, ``W002``).
 - The model labels in ``foreign_key_paths`` are case insensitive.
+- Added ``django_json_schema_editor.schema.foreign_key_field()`` returning
+  the schema of a foreign key field with a lookup in the admin. Foreign key
+  fields with a ``model`` but without ``url`` get the URL of the model's
+  admin changelist.
 
 0.16a2 (2026-12-05)
 -------------------
