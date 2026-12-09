@@ -4,6 +4,9 @@ Change log
 Next version
 ------------
 
+0.16a3 (2026-12-09)
+-------------------
+
 - ``JSONPluginInline`` takes the ``model`` of foreign key fields without one
   from ``foreign_key_paths``. Their referenced objects' labels weren't shown.
 - ``JSONPluginBase.proxy()`` derives ``foreign_key_paths`` from the schema's
