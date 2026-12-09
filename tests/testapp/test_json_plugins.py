@@ -12,6 +12,11 @@ from django_json_schema_editor.plugins import (
     JSONPluginInline,
     schema_with_foreign_key_models,
 )
+from django_json_schema_editor.schema import (
+    foreign_key_paths_from_schema,
+    normalize_path,
+    walk_foreign_keys,
+)
 from testapp import models
 from testapp.test_json_editor import login_admin
 
@@ -593,3 +598,84 @@ def test_plugin_inline_adds_foreign_key_models():
             "options"
         ]
     )
+
+
+def test_walk_foreign_keys():
+    schema = {
+        "type": "object",
+        "properties": {
+            "file": _fk(model="testapp.file"),
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "file": _fk(),
+                        "files": {"type": "array", "items": _fk(model="x.Y")},
+                    },
+                },
+            },
+            "choice": {"anyOf": [_fk(), {"type": "string"}]},
+            "unrelated": {"oneOf": [{"type": "string"}, {"type": "integer"}]},
+            "not-an-identifier": _fk(),
+            "text": {"type": "string"},
+        },
+        "$defs": {"file": _fk()},
+    }
+    fields, unsupported = walk_foreign_keys(schema)
+    assert [path for path, _field in fields] == [
+        "file",
+        "items[*].file",
+        "items[*].files[*]",
+    ]
+    assert unsupported == [
+        ("choice", "anyOf"),
+        ("(root)", "properties.not-an-identifier"),
+        ("(root)", "$defs"),
+    ]
+    assert foreign_key_paths_from_schema(schema) == {
+        "testapp.file": ["file"],
+        "x.y": ["items[*].files[*]"],
+    }
+
+
+def test_walk_foreign_keys_root_array():
+    fields, unsupported = walk_foreign_keys({"type": "array", "items": _fk()})
+    assert fields == []
+    assert unsupported == [("(root)", "items")]
+
+
+def test_proxy_derives_foreign_key_paths():
+    paths = models.JSONPlugin._proxy_types_foreign_key_paths
+    # Explicit paths are kept as they are
+    assert paths["file"] == {"testapp.file": ["file"]}
+    assert paths["survey_material_list"] == {"testapp.file": ["items[*].file"]}
+    # Paths are derived from schemas naming the model
+    assert paths["text"] == {}
+    assert paths["derived"] == {
+        "testapp.file": ["file", "items[*].files[*]"],
+    }
+
+
+def test_derived_paths_match_explicit_paths():
+    for key, explicit in models.SURVEY_FOREIGN_KEY_PATHS.items():
+        schema = models.SURVEY_PLUGINS[key].SCHEMA
+        derived = foreign_key_paths_from_schema(schema).get("testapp.file", [])
+        if key == "material_list":
+            # Its foreign keys don't name their model
+            assert derived == []
+        else:
+            assert sorted(derived) == sorted(normalize_path(p) for p in explicit)
+
+
+@pytest.mark.django_db
+def test_derived_foreign_key_paths_protect_references():
+    file = models.File.objects.create(name="Test")
+    article = models.Article.objects.create()
+    plugin = models.Derived.objects.create(
+        parent=article,
+        region="main",
+        ordering=10,
+        data={"file": str(file.pk), "items": [{"files": [str(file.pk)]}]},
+    )
+    assert list(plugin.files.all()) == [file]

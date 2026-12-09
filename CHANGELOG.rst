@@ -6,6 +6,11 @@ Next version
 
 - ``JSONPluginInline`` takes the ``model`` of foreign key fields without one
   from ``foreign_key_paths``. Their referenced objects' labels weren't shown.
+- ``JSONPluginBase.proxy()`` derives ``foreign_key_paths`` from the schema's
+  foreign key fields naming their ``model`` when they are omitted. Those
+  references are now protected and validated if the base registers them with
+  ``register_foreign_key_reference()``; pass ``foreign_key_paths={}`` to keep
+  the old behavior.
 
 0.16a2 (2026-12-05)
 -------------------

@@ -1,5 +1,4 @@
 import logging
-import re
 from copy import deepcopy
 from functools import partial
 
@@ -19,34 +18,14 @@ from django_json_schema_editor.fields import (
 )
 from django_json_schema_editor.forms import JSONEditorField
 from django_json_schema_editor.jedison import check_schema
-
-
-logger = logging.getLogger(__name__)
-
-
-# A segment of a simple JMESPath expression: a name followed by any number of
-# indexes, wildcards or flattens, e.g. ``items[*]``, ``rows[0][*]`` or ``files[]``
-_SEGMENT = re.compile(
-    r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?P<indexes>(\[(\*|\d+)?\])*)$"
+from django_json_schema_editor.schema import (
+    foreign_key_paths_from_schema,
+    is_foreign_key,
+    schema_at_path,
 )
 
 
-def _schema_at_path(schema, path):
-    """
-    Return the subschema a simple JMESPath expression points to, or ``None``
-    if the expression isn't simple or the schema doesn't contain it
-    """
-    for segment in path.split("."):
-        if not (match := _SEGMENT.match(segment)):
-            return None
-        schema = schema.get("properties", {}).get(match["name"])
-        for _index in range(match["indexes"].count("[")):
-            if not isinstance(schema, dict):
-                return None
-            schema = schema.get("items")
-        if not isinstance(schema, dict):
-            return None
-    return schema
+logger = logging.getLogger(__name__)
 
 
 def schema_with_foreign_key_models(schema, foreign_key_paths):
@@ -59,8 +38,8 @@ def schema_with_foreign_key_models(schema, foreign_key_paths):
     schema = deepcopy(schema)
     for model, paths in foreign_key_paths.items():
         for path in paths:
-            field = _schema_at_path(schema, path)
-            if not field or field.get("format") != "foreign_key":
+            field = schema_at_path(schema, path)
+            if not is_foreign_key(field):
                 continue
             key = "x-options" if "x-options" in field else "options"
             options = field.setdefault(key, {})
@@ -192,7 +171,11 @@ class JSONPluginBase(models.Model):
             },
         )
         cls._proxy_types_map[type_name] = new_type
-        cls._proxy_types_foreign_key_paths[type_name] = foreign_key_paths or {}
+        cls._proxy_types_foreign_key_paths[type_name] = (
+            foreign_key_paths_from_schema(schema)
+            if foreign_key_paths is None
+            else foreign_key_paths
+        )
         _inject_into_module(new_type)
         return new_type
 

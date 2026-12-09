@@ -151,3 +151,34 @@ SURVEY_PLUGINS = {
     )
     for key, (schema, _data) in survey_schemas.SURVEY.items()
 }
+
+# A plugin whose foreign_key_paths are derived from the schema
+Derived = JSONPlugin.proxy(
+    "derived",
+    schema={
+        "type": "object",
+        "properties": {
+            "file": {
+                "type": "string",
+                "format": "foreign_key",
+                "options": {"model": "testapp.file"},
+            },
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "files": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "format": "foreign_key",
+                                "x-options": {"model": "testapp.File"},
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    },
+)

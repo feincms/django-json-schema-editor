@@ -399,6 +399,14 @@ The ``foreign_key_paths`` parameter:
 - **Value**: List of JMESPath expressions that locate foreign key values in the JSON data
 - Supports complex paths including array wildcards (``[*]``) for nested structures
 
+When ``foreign_key_paths`` is omitted, it is derived from the schema: every
+foreign key field naming its model in ``options`` (or ``x-options``) is found
+by following ``properties`` and ``items``, e.g. ``{"files.file":
+["items[*].audiofile", "items[*].example_audiofile"]}`` for the schema above.
+Pass ``foreign_key_paths`` explicitly for fields without a ``model`` or for
+fields the derivation can't reach (inside ``anyOf``, ``$ref`` etc.); explicit
+paths replace the derived ones. Pass ``{}`` to track no foreign keys at all.
+
 This provides two main benefits:
 
 1. **Referential Integrity**: When combined with ``register_foreign_key_reference()``, it automatically prevents referenced models from being deleted while they're in use
