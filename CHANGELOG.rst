@@ -11,6 +11,9 @@ Next version
   references are now protected and validated if the base registers them with
   ``register_foreign_key_reference()``; pass ``foreign_key_paths={}`` to keep
   the old behavior.
+- Added system checks comparing the ``foreign_key_paths`` of JSON plugins with
+  their schemas (``E002`` to ``E006``, ``W002``).
+- The model labels in ``foreign_key_paths`` are case insensitive.
 
 0.16a2 (2026-12-05)
 -------------------

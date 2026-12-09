@@ -10,6 +10,8 @@ from playwright.sync_api import expect
 from django_json_schema_editor.plugins import (
     JSONPluginBase,
     JSONPluginInline,
+    check_foreign_key_paths,
+    check_registered_references,
     schema_with_foreign_key_models,
 )
 from django_json_schema_editor.schema import (
@@ -679,3 +681,81 @@ def test_derived_foreign_key_paths_protect_references():
         data={"file": str(file.pk), "items": [{"files": [str(file.pk)]}]},
     )
     assert list(plugin.files.all()) == [file]
+
+
+def _ids(errors):
+    return [(error.id.rsplit(".", 1)[1], error.msg) for error in errors]
+
+
+def test_check_foreign_key_paths():
+    schema = {
+        "type": "object",
+        "properties": {
+            "file": _fk(model="testapp.file"),
+            "image": _fk(model="testapp.image"),
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"file": _fk(), "title": {"type": "string"}},
+                },
+            },
+            "uncovered": _fk(),
+            "choice": {"anyOf": [_fk(), {"type": "string"}]},
+        },
+    }
+    errors = check_foreign_key_paths(
+        schema,
+        {
+            "testapp.file": [
+                "file",
+                "image",
+                "items[0].file",
+                "items[*].title",
+                "missing",
+                "items[?file].file",
+            ],
+        },
+        None,
+    )
+    assert [id for id, _msg in _ids(errors)] == [
+        "E004",
+        "E002",
+        "E002",
+        "E002",
+        "E003",
+        "W002",
+    ]
+    assert "'image'" in errors[0].msg
+    assert "'items[*].title'" in errors[1].msg
+    assert "'uncovered'" in errors[4].msg
+    assert "'anyOf' at 'choice'" in errors[5].msg
+
+
+def test_check_registered_references():
+    class Base:
+        _proxy_types_foreign_key_paths = {
+            "a": {"testapp.file": ["file"], "testapp.thing": ["thing"]},
+            "b": {"testapp.thing": ["thing"], "nothing.here": ["x"]},
+        }
+        _foreign_key_references = {"testapp.file": "files"}
+
+    assert _ids(check_registered_references(Base)) == [
+        (
+            "E005",
+            (
+                "testapp.thing is used in the foreign_key_paths of a, b but"
+                " references to it aren't registered."
+            ),
+        ),
+        (
+            "E006",
+            "The model 'nothing.here' in the foreign_key_paths of b doesn't exist.",
+        ),
+    ]
+
+
+def test_plugin_checks_pass():
+    assert models.JSONPlugin.check() == []
+    for proxy in models.JSONPlugin._proxy_types_map.values():
+        assert proxy.check() == []

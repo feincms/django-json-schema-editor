@@ -440,6 +440,30 @@ This will automatically:
 
 The ``foreign_key_paths`` approach is more maintainable than manually writing getter functions, especially when dealing with nested arrays or multiple foreign key fields in your JSON schema.
 
+System checks
+"""""""""""""
+
+Foreign keys which no path finds are neither protected nor described in the
+admin, so the system checks compare ``foreign_key_paths`` with the schema of
+each proxy:
+
+- ``django_json_schema_editor.E002``: A path doesn't lead to a
+  ``foreign_key`` field. Only simple paths can be checked (names separated by
+  dots, optionally followed by ``[*]``, ``[]`` or an index).
+- ``django_json_schema_editor.E003``: A ``foreign_key`` field isn't covered by
+  any path.
+- ``django_json_schema_editor.E004``: The ``model`` of a ``foreign_key`` field
+  differs from the model whose paths reach it.
+- ``django_json_schema_editor.E005``: A model in ``foreign_key_paths`` hasn't
+  been registered with ``register_foreign_key_reference()`` on the base class.
+- ``django_json_schema_editor.E006``: A model in ``foreign_key_paths`` doesn't
+  exist.
+- ``django_json_schema_editor.W002``: The schema contains ``foreign_key``
+  fields which can't be checked, e.g. inside ``anyOf``, ``$defs`` or
+  ``patternProperties``.
+
+Add checks you don't want to ``SILENCED_SYSTEM_CHECKS``.
+
 Extending Proxy Plugins with Mixins
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
