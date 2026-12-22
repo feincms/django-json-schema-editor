@@ -89,6 +89,18 @@ UNIT_DATA = {
     ],
 }
 
+# The same with the tabs above the content
+UNIT_TABS_TOP_SCHEMA = {
+    **UNIT_SCHEMA,
+    "properties": {
+        **UNIT_SCHEMA["properties"],
+        "sequences": {
+            **UNIT_SCHEMA["properties"]["sequences"],
+            "format": "tabs-top",
+        },
+    },
+}
+
 # Grid-strict object with checkboxes
 GRID_PROPERTIES = (
     {
@@ -322,6 +334,7 @@ MATERIAL_LIST_DATA = {"items": [{"label": "Worksheet", "file": ""}]}
 
 SURVEY = {
     "unit": (UNIT_SCHEMA, UNIT_DATA),
+    "unit_tabs_top": (UNIT_TABS_TOP_SCHEMA, UNIT_DATA),
     "grid": (GRID_SCHEMA, GRID_DATA),
     "groups": (GROUPS_SCHEMA, GROUPS_DATA),
     "teasers": (TEASERS_SCHEMA, TEASERS_DATA),

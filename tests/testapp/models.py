@@ -136,6 +136,7 @@ from testapp import survey_schemas  # noqa: E402
 
 SURVEY_FOREIGN_KEY_PATHS = {
     "unit": ["sequences[*].words[*].audio"],
+    "unit_tabs_top": ["sequences[*].words[*].audio"],
     "groups": ["items[*].files[]"],
     "teasers": ["teasers[*].file"],
     "material_list": ["items[*].file"],

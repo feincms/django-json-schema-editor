@@ -348,6 +348,12 @@ label:empty:has(+ .django_json_schema_editor) {
   list-style: none;
 }
 
+.djse-jedison .djse-nav-horizontal > div > .jedi-nav-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: var(--djse-gap);
+}
+
 .djse-jedison .jedi-nav-list li {
   margin: 0;
   padding: 0;
