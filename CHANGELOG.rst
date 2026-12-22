@@ -4,6 +4,9 @@ Change log
 Next version
 ------------
 
+0.16a4 (2026-12-22)
+-------------------
+
 - Fixed tabs (``nav-vertical`` and ``nav-horizontal``) in the Jedison theme:
   clicking a tab didn't show its content, and the content of horizontal tabs
   was only one grid column wide.
