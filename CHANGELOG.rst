@@ -4,6 +4,9 @@ Change log
 Next version
 ------------
 
+0.16a5 (2026-12-22)
+-------------------
+
 - Updated the vendored Jedison from 1.32.2 to 1.32.5.
 
 0.16a4 (2026-12-22)
