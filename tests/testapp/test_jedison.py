@@ -475,6 +475,31 @@ def test_table(page, live_server, jedison):
 
 @pytest.mark.django_db
 @pytest.mark.e2e
+@pytest.mark.parametrize("key", ["unit", "unit_tabs_top"])
+def test_tabs(page, live_server, jedison, key):
+    """Clicking a tab shows its pane, which uses the available width"""
+    login(page, live_server)
+    article, _plugin = create_plugin(key)
+    open_article(page, live_server, article)
+
+    sequences = page.locator("[data-path='#/sequences']")
+    first = sequences.locator("[data-path='#/sequences/0/name'] input")
+    second = sequences.locator("[data-path='#/sequences/1/name'] input")
+    expect(first).to_be_visible()
+    expect(second).to_be_hidden()
+
+    sequences.locator(".jedi-nav-link").nth(1).click()
+    expect(second).to_be_visible()
+    expect(first).to_be_hidden()
+    assert page.url.endswith("/change/")
+
+    pane = sequences.locator(".jedi-tab-pane.active")
+    pane_width = pane.bounding_box()["width"]
+    assert pane_width > sequences.bounding_box()["width"] / 2
+
+
+@pytest.mark.django_db
+@pytest.mark.e2e
 def test_foreign_key(page, live_server, jedison):
     login(page, live_server)
     file = models.File.objects.create(name="audio.mp3")

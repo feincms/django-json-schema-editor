@@ -111,10 +111,37 @@ window.DjangoJedisonTheme = class DjangoJedisonTheme extends Jedison.Theme {
     return jsonData
   }
 
+  getNavRow(variant, config) {
+    if (variant !== "horizontal") return super.getNavRow(variant, config)
+    // Jedison puts horizontal tabs into grid columns, and the content column
+    // (jedi-col-md-0) would only be one column of the 12 column grid wide
+    const row = document.createElement("div")
+    row.className = "djse-nav-horizontal"
+    return {
+      row,
+      tabListCol: document.createElement("div"),
+      tabContentCol: document.createElement("div"),
+    }
+  }
+
   getTab(config) {
     const tab = super.getTab(config)
     tab.list.classList.toggle("active", !!config.active)
     tab.link.classList.toggle("active", !!config.active)
+    // Jedison only remembers the active tab and leaves showing its pane to
+    // the theme (the Bootstrap themes rely on Bootstrap's tab script)
+    tab.link.addEventListener("click", (event) => {
+      event.preventDefault()
+      for (const item of tab.list.parentElement.children) {
+        const active = item === tab.list
+        item.classList.toggle("active", active)
+        item.querySelector(".jedi-nav-link")?.classList.toggle("active", active)
+      }
+      const pane = document.getElementById(`tab-pane-${config.id}`)
+      for (const sibling of pane?.parentElement.children ?? []) {
+        sibling.classList.toggle("active", sibling === pane)
+      }
+    })
     return tab
   }
 
